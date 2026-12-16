@@ -431,6 +431,7 @@
       display: flex;
       gap: 8px;
       align-items: flex-start;
+      white-space: pre-line;
     }
     .q-banner-badge {
       flex: 0 0 auto;
@@ -527,6 +528,15 @@
     <div class="card">데이터를 불러오고 있습니다...</div>
   </main>
 
+  <div id="resetModal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeResetModal()">
+    <div class="modal-card">
+      <div style="font-size:16px;font-weight:800;">🔄 학습 기록 초기화</div>
+      <div style="font-size:13px;color:var(--sub);line-height:1.5;">어디까지 초기화할까요?</div>
+      <button class="btn" onclick="doResetProgressOnly()">이어풀기 위치만 초기화</button>
+      <button class="btn" style="border-color:var(--bad);color:var(--bad);" onclick="doResetAllData()">전체 기록 초기화 (정답·오답·북마크 모두)</button>
+      <button class="btn small" style="border:none;color:var(--muted);" onclick="closeResetModal()">취소</button>
+    </div>
+  </div>
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="dashboard" onclick="goTab('dashboard')"><span class="nav-ico">🏠</span><span>홈</span></button>
     <button class="nav-btn" data-tab="rounds" onclick="goTab('rounds')"><span class="nav-ico">📚</span><span>회차</span></button>
@@ -754,6 +764,52 @@
         return pages.map(p => `<img class="img-frame" style="margin-bottom:8px;" src="${p}" />`).join('');
       }
       return `<div class="card">이미지가 없습니다.</div>`;
+    }
+
+    function startRoundAt(roundNum, qId) {
+      const rQs = QUESTIONS.filter(q => q.round === roundNum);
+      if (!rQs.length) return;
+      const allIds = rQs.map(q => q.id);
+      const units = buildQuizUnits(allIds);
+      const targetIdx = Math.max(0, units.findIndex(u => u.qIds.includes(qId)));
+      const modeKey = `round_${roundNum}`;
+      const title = `ROUND ${String(roundNum).padStart(2,'0')}`;
+      state.activeQuiz = {
+        mode: modeKey,
+        title,
+        units,
+        unitIdx: targetIdx,
+        selections: {},
+        confidences: {},
+        submittedUnits: {},
+        startTime: Date.now()
+      };
+      saveProgress();
+      render();
+      window.scrollTo(0, 0);
+    }
+
+    function openResetModal() {
+      const m = document.getElementById('resetModal');
+      if (m) m.style.display = 'flex';
+    }
+    function closeResetModal() {
+      const m = document.getElementById('resetModal');
+      if (m) m.style.display = 'none';
+    }
+    function doResetProgressOnly() {
+      localStorage.removeItem(STORAGE_KEYS.progress);
+      localStorage.removeItem(STORAGE_KEYS.session);
+      closeResetModal();
+      render();
+    }
+    function doResetAllData() {
+      localStorage.removeItem(STORAGE_KEYS.attempts);
+      localStorage.removeItem(STORAGE_KEYS.bookmarks);
+      localStorage.removeItem(STORAGE_KEYS.progress);
+      localStorage.removeItem(STORAGE_KEYS.session);
+      closeResetModal();
+      render();
     }
 
     function startScanQuestion(qId) {
@@ -1346,9 +1402,12 @@
             <button class="hero-btn white" onclick="startAdaptiveQuiz()">🎯 취약·적응형 복습</button>
             <button class="hero-btn glass" onclick="startRandomQuiz()">⚡ 랜덤 10문항</button>
           </div>
-          <div class="hero-meta">
-            <span>총 ${s.total}문항 (본시험 ${s.exam} · 자습 ${s.bonus})</span>
-            <span>검수 대기 ${s.pending}문항</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="hero-meta" style="flex:1;">
+              <span>총 ${s.total}문항 (본시험 ${s.exam} · 자습 ${s.bonus})</span>
+              <span>검수 대기 ${s.pending}문항</span>
+            </div>
+            <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;flex:0 0 auto;" onclick="openResetModal()">🔄 초기화</button>
           </div>
         </section>
 
@@ -1400,7 +1459,7 @@
         const isRev = (q.version_id || '').includes('-REV');
         const hasCrop = !!(rawQ.scan_draft?.crop_images?.length);
         return `
-          <div class="q-row" onclick="${elig ? `startQuiz('round_${state.roundNum}', 'ROUND ${String(state.roundNum).padStart(2,'0')}', ['${q.id}'])` : `startScanQuestion('${q.id}')`}">
+          <div class="q-row" onclick="startRoundAt(${state.roundNum}, '${q.id}')">
             <div class="q-row-top">
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 <strong>${q.number}번</strong>
