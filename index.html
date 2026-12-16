@@ -483,6 +483,35 @@
     }
     .book-pill button.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3); }
 
+    .expl-details summary {
+      font-size: 11.5px;
+      color: var(--brand);
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .expl-box {
+      margin-top: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--card-2, #F8FAFC);
+      border: 1px solid var(--border);
+    }
+    .expl-head {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--brand);
+      margin-bottom: 6px;
+    }
+    .expl-body {
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
     /* HUFS 문제 이미지 */
     .hufs-img {
       width: 100%;
@@ -1781,12 +1810,21 @@
       const latest = hufsLatestByQ();
       const solvedCount = latest.size;
       const correctCount = [...latest.values()].filter(a => a.correct).length;
+      const byType = {};
+      Object.keys(TYPE_LABELS).forEach(t => { byType[t] = { total: 0, solved: 0, correct: 0 }; });
+      for (const q of HUFS.questions) {
+        const t = TYPE_LABELS[q.type] ? q.type : 'unclassified';
+        byType[t].total++;
+        const lat = latest.get(q.id);
+        if (lat) { byType[t].solved++; if (lat.correct) byType[t].correct++; }
+      }
       return {
         total: HUFS.questions.length,
         solvedCount,
         accuracy: solvedCount > 0 ? Math.round((correctCount / solvedCount) * 100) : null,
         unresolved: HUFS.questions.filter(q => q.answer === null).length,
-        latest
+        latest,
+        byType
       };
     }
 
@@ -1950,6 +1988,30 @@
         return { id: q.id, p };
       }).sort((a, b) => b.p - a.p);
       hufsStartQuiz('hufs_review', '미풀이·오답 10문항', scored.slice(0, 10).map(x => x.id));
+    }
+
+    function hufsStartTypeQuiz(t, examFilter) {
+      const pool = HUFS.questions
+        .filter(q => (TYPE_LABELS[q.type] ? q.type : 'unclassified') === t)
+        .filter(q => !examFilter || q.exam === examFilter)
+        .sort((a, b) => {
+          if (a.exam !== b.exam) return HUFS.exams.findIndex(e => e.id === a.exam) - HUFS.exams.findIndex(e => e.id === b.exam);
+          return a.number - b.number;
+        });
+      if (!pool.length) return;
+      const mode = `hufs_type_${t}` + (examFilter ? `_${examFilter}` : '');
+      const title = `${examFilter ? hufsExamLabel(examFilter) + ' ' : '전 회차 '}${TYPE_LABELS[t]} 모아 풀기 (${pool.length}문항)`;
+      const units = pool.map(q => ({ qIds: [q.id] }));
+      const prog = readLS(HUFS_KEYS.progress, {})[mode];
+      const sess = readLS(HUFS_KEYS.session, null);
+      const best = (sess && sess.book === 'hufs' && sess.mode === mode && sess.unitIdx > 0)
+        ? sess
+        : (prog && prog.unitIdx > 0 ? prog : null);
+      if (best && units.length > 1) {
+        hufsShowResumeModal(mode, title, units, best);
+        return;
+      }
+      hufsSetQuiz(mode, title, units, 0);
     }
 
     function hufsSelectChoice(qId, num) {
@@ -2169,6 +2231,14 @@
               </div>
             `;
           }
+          if (q.explanation) {
+            resultHtml += `
+              <div class="expl-box">
+                <div class="expl-head">선택지 뜻 해설</div>
+                <div class="expl-body">${escapeHtml(q.explanation)}</div>
+              </div>
+            `;
+          }
         }
 
         return `
@@ -2176,6 +2246,7 @@
             <div class="q-row-top" style="margin-bottom:9px;">
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 <span class="pill blue">${escapeHtml(hufsQLabel(q))}</span>
+                ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span>` : ''}
                 ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.official ? '직접 등록' : '참고 정답'} ${a.answer}</span>` : `<span class="pill warn">정답 미등록</span>`}
               </div>
               <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
@@ -2226,6 +2297,25 @@
         `;
       }).join('');
 
+      const typeTiles = ['vocabulary', 'grammar', 'logic', 'reading'].map(t => {
+        const info = s.byType[t];
+        const acc = info.solved > 0 ? Math.round((info.correct / info.solved) * 100) + '%' : '—';
+        const pct = info.total ? Math.round((info.solved / info.total) * 100) : 0;
+        return `
+          <div class="type-tile" onclick="hufsStartTypeQuiz('${t}')">
+            <div class="type-top">
+              <span class="type-name">${TYPE_LABELS[t]}</span>
+              <span class="type-cnt">${info.total}문항</span>
+            </div>
+            <div class="type-bar"><div style="width:${pct}%"></div></div>
+            <div class="type-foot">
+              <span>풀이 ${info.solved}/${info.total}</span>
+              <span>정답률 ${acc}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
       document.getElementById('app').innerHTML = `
         <section class="hero">
           <div class="hero-top">
@@ -2261,6 +2351,17 @@
             <button class="btn primary small" onclick="hufsResumeSession()">이어 풀기 ▶</button>
           </section>
         ` : ''}
+
+        <section class="card">
+          <div class="sec-head">
+            <span class="sec-title">유형별 모아 풀기</span>
+            <span class="sec-sub">전 회차 800문항 · 이어 풀기 지원</span>
+          </div>
+          <div class="type-grid">${typeTiles}</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:9px; line-height:1.55;">
+            어휘 1~13번(단어 빈칸·밑줄 어휘) · 어법 16~21번 · 논리 지문 빈칸(fits into (A)/(B)) · 독해 나머지 지문 + 14~15번 문장 의미
+          </div>
+        </section>
 
         <section class="card">
           <div class="sec-head">
@@ -2360,6 +2461,8 @@
             const lat = latest.get(id);
             return `<div class="q-row" onclick="hufsStartQuiz('hufs_wrong_one', '오답 복습', ['${id}'])">
               <div class="q-row-top"><strong>${escapeHtml(hufsQLabel(q))}</strong><span class="pill bad">선택 ${lat.selected_option}번</span></div>
+              ${q.type ? `<div class="q-row-top" style="margin-top:4px;"><span class="pill">${TYPE_LABELS[q.type] || '미분류'}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span></div>` : ''}
+              ${q.explanation ? `<details class="expl-details" onclick="event.stopPropagation()"><summary>선택지 뜻 해설 보기</summary><div class="expl-body" style="margin-top:6px;">${escapeHtml(q.explanation)}</div></details>` : ''}
             </div>`;
           }).join('') || '<div class="card">아직 오답이 없어요!</div>'}</div>
         `;
@@ -2373,6 +2476,7 @@
             const q = HUFS.qmap.get(id);
             return `<div class="q-row" onclick="hufsStartQuiz('hufs_bm_one', '북마크 복습', ['${id}'])">
               <div class="q-row-top"><strong>${escapeHtml(hufsQLabel(q))}</strong></div>
+              ${q.explanation ? `<details class="expl-details" onclick="event.stopPropagation()"><summary>선택지 뜻 해설 보기</summary><div class="expl-body" style="margin-top:6px;">${escapeHtml(q.explanation)}</div></details>` : ''}
             </div>`;
           }).join('') || '<div class="card">북마크한 문항이 없어요.</div>'}</div>
         `;
