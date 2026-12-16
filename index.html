@@ -34,7 +34,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    .q-row, .btn, .choice-btn, .tab-chip, .type-tile, .hero-btn, .nav-btn { -webkit-user-select: none; user-select: none; }
+    .q-row, .btn, .choice-btn, .tab-chip, .type-tile, .hero-btn, .nav-btn, .conf-btn, .book-pill, .book-pill button { -webkit-user-select: none; user-select: none; }
 
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -457,6 +457,43 @@
       display: flex; flex-direction: column; gap: 12px;
     }
 
+    /* Book Switcher (D-10 디시리즈 | 한국외대 800제) */
+    .book-switch { max-width: 760px; margin: 10px auto 0; padding: 0 14px; }
+    .book-pill {
+      display: flex;
+      gap: 4px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: var(--shadow);
+    }
+    .book-pill button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--sub);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 9px 6px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .book-pill button.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3); }
+
+    /* HUFS 문제 이미지 */
+    .hufs-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+    html.dark img.hufs-img { filter: invert(1); border-color: var(--border-strong); }
+
     /* Dark Mode */
     html.dark {
       --bg: #0B1120;
@@ -516,14 +553,21 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <div class="logo-badge">D10</div>
+      <div class="logo-badge" id="logoBadge">D10</div>
       <div>
-        <div class="topbar-title">D-10 편입영어</div>
+        <div class="topbar-title" id="topbarTitle">D-10 편입영어</div>
         <div id="topbarSub" class="topbar-sub">불러오는 중...</div>
       </div>
     </div>
     <div id="topbarRight"></div>
   </header>
+
+  <div class="book-switch">
+    <div class="book-pill">
+      <button id="bookBtnD10" class="active" onclick="switchBook('d10')">📖 D-10 디시리즈</button>
+      <button id="bookBtnHufs" onclick="switchBook('hufs')">🎓 한국외대 800제</button>
+    </div>
+  </div>
 
   <main id="app" class="container">
     <div class="card">데이터를 불러오고 있습니다...</div>
@@ -533,8 +577,8 @@
     <div class="modal-card">
       <div style="font-size:16px;font-weight:800;">🔄 학습 기록 초기화</div>
       <div style="font-size:13px;color:var(--sub);line-height:1.5;">어디까지 초기화할까요?</div>
-      <button class="btn" onclick="doResetProgressOnly()">이어풀기 위치만 초기화</button>
-      <button class="btn" style="border-color:var(--bad);color:var(--bad);" onclick="doResetAllData()">전체 기록 초기화 (정답·오답·북마크 모두)</button>
+      <button class="btn" onclick="doResetAction('progress')">이어풀기 위치만 초기화</button>
+      <button class="btn" style="border-color:var(--bad);color:var(--bad);" onclick="doResetAction('all')">전체 기록 초기화 (정답·오답·북마크 모두)</button>
       <button class="btn small" style="border:none;color:var(--muted);" onclick="closeResetModal()">취소</button>
     </div>
   </div>
@@ -545,6 +589,7 @@
     <button class="nav-btn" data-tab="admin" onclick="goTab('admin')"><span class="nav-ico">🛠️</span><span>검수</span></button>
   </nav>
 
+  <script src="data/hufs_bank.js"></script>
   <script src="data/bank.js"></script>
   <script>
     const STORAGE_KEYS = {
@@ -579,7 +624,13 @@
       adminQuery: '',
       adminRound: 'all',
       activeQuiz: null,
-      adminSelectedId: null
+      adminSelectedId: null,
+      book: 'd10',
+      hufsExam: null,
+      hufsNotesTab: 'wrong',
+      hufsAdminId: null,
+      hufsAdminFilter: 'unresolved',
+      hufsAdminQuery: ''
     };
 
     function readLS(key, fallback) {
@@ -799,17 +850,22 @@
       const m = document.getElementById('resetModal');
       if (m) m.style.display = 'none';
     }
-    function doResetProgressOnly() {
-      localStorage.removeItem(STORAGE_KEYS.progress);
-      localStorage.removeItem(STORAGE_KEYS.session);
-      closeResetModal();
-      render();
-    }
-    function doResetAllData() {
-      localStorage.removeItem(STORAGE_KEYS.attempts);
-      localStorage.removeItem(STORAGE_KEYS.bookmarks);
-      localStorage.removeItem(STORAGE_KEYS.progress);
-      localStorage.removeItem(STORAGE_KEYS.session);
+    function doResetAction(kind) {
+      const isHufs = state.book === 'hufs';
+      const K = isHufs ? HUFS_KEYS : STORAGE_KEYS;
+      if (kind === 'progress') {
+        localStorage.removeItem(K.progress);
+        localStorage.removeItem(K.session);
+      } else {
+        localStorage.removeItem(K.attempts);
+        localStorage.removeItem(K.bookmarks);
+        localStorage.removeItem(K.progress);
+        localStorage.removeItem(K.session);
+        if (isHufs) {
+          localStorage.removeItem(HUFS_KEYS.manual);
+          localStorage.removeItem(HUFS_KEYS.reviews);
+        }
+      }
       closeResetModal();
       render();
     }
@@ -1682,8 +1738,743 @@
       `;
     }
 
+    // ================= 한국외대 800제 (HUFS) =================
+    const HUFS_KEYS = {
+      attempts: 'hufs_attempts_v1',
+      bookmarks: 'hufs_bookmarks_v1',
+      reviews: 'hufs_reviews_v1',
+      session: 'hufs_session_v1',
+      progress: 'hufs_progress_v1',
+      manual: 'hufs_manual_answers_v1'
+    };
+    const BOOK_KEY = 'd10_book_v1';
+
+    let HUFS = { exams: [], questions: [], qmap: new Map() };
+
+    function hufsAttempts() { return readLS(HUFS_KEYS.attempts, []); }
+    function hufsBookmarks() { return readLS(HUFS_KEYS.bookmarks, {}); }
+    function hufsManual() { return readLS(HUFS_KEYS.manual, {}); }
+
+    function hufsEffectiveAnswer(q) {
+      const m = hufsManual()[q.id];
+      if (Number.isInteger(m) && m >= 1 && m <= (q.choice_count || 4)) {
+        return { answer: m, official: true, source: '직접 등록' };
+      }
+      if (Number.isInteger(q.answer)) {
+        return { answer: q.answer, official: false, source: '참고 정답 (미검수)' };
+      }
+      return null;
+    }
+
+    function hufsLatestByQ() {
+      const latest = new Map();
+      for (const at of hufsAttempts()) {
+        if (!HUFS.qmap.has(at.question_id)) continue;
+        if (at.correct === null || at.correct === undefined) continue;
+        const prev = latest.get(at.question_id);
+        if (!prev || at.answered_at > prev.answered_at) latest.set(at.question_id, at);
+      }
+      return latest;
+    }
+
+    function hufsStats() {
+      const latest = hufsLatestByQ();
+      const solvedCount = latest.size;
+      const correctCount = [...latest.values()].filter(a => a.correct).length;
+      return {
+        total: HUFS.questions.length,
+        solvedCount,
+        accuracy: solvedCount > 0 ? Math.round((correctCount / solvedCount) * 100) : null,
+        unresolved: HUFS.questions.filter(q => q.answer === null).length,
+        latest
+      };
+    }
+
+    function hufsExamLabel(examId) {
+      const ex = HUFS.exams.find(e => e.id === examId);
+      return ex ? ex.label : examId;
+    }
+    function hufsQLabel(q) { return `${hufsExamLabel(q.exam)} · ${q.number}번`; }
+    function hufsExamQs(examId) {
+      return HUFS.questions.filter(q => q.exam === examId).sort((a, b) => a.number - b.number);
+    }
+
+    function setTopbar(title, sub) {
+      const t = document.getElementById('topbarTitle');
+      if (t) t.textContent = title;
+      document.getElementById('topbarSub').textContent = sub;
+    }
+
+    function updateBookSwitch() {
+      const d = document.getElementById('bookBtnD10');
+      const h = document.getElementById('bookBtnHufs');
+      if (d) d.classList.toggle('active', state.book !== 'hufs');
+      if (h) h.classList.toggle('active', state.book === 'hufs');
+      const lb = document.getElementById('logoBadge');
+      if (lb) lb.textContent = state.book === 'hufs' ? '🎓' : 'D10';
+      const t = document.getElementById('topbarTitle');
+      if (t) t.textContent = state.book === 'hufs' ? '한국외대 800제' : 'D-10 편입영어';
+    }
+
+    function switchBook(book) {
+      if (state.book === book) return;
+      if (state.activeQuiz) {
+        const K = state.book === 'hufs' ? HUFS_KEYS : STORAGE_KEYS;
+        writeLS(K.session, state.activeQuiz);
+        if (state.book === 'hufs') hufsSaveProgress(state.activeQuiz);
+        else saveModeProgress(state.activeQuiz);
+      }
+      state.activeQuiz = null;
+      state.book = book;
+      writeLS(BOOK_KEY, book);
+      state.tab = 'dashboard';
+      state.hufsAdminId = null;
+      updateBookSwitch();
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'dashboard'));
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function hufsSaveProgress(quiz) {
+      if (!quiz || !quiz.mode || !quiz.units?.length) return;
+      const prog = readLS(HUFS_KEYS.progress, {});
+      prog[quiz.mode] = {
+        unitIdx: quiz.unitIdx,
+        total: quiz.units.length,
+        selections: quiz.selections || {},
+        submittedUnits: quiz.submittedUnits || {},
+        updatedAt: Date.now()
+      };
+      writeLS(HUFS_KEYS.progress, prog);
+    }
+
+    function hufsSetQuiz(mode, title, units, unitIdx, selections, submittedUnits) {
+      state.activeQuiz = {
+        book: 'hufs',
+        mode, title, units,
+        unitIdx: unitIdx || 0,
+        selections: selections || {},
+        submittedUnits: submittedUnits || {},
+        startTime: Date.now()
+      };
+      writeLS(HUFS_KEYS.session, state.activeQuiz);
+      hufsSaveProgress(state.activeQuiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function hufsStartQuiz(mode, title, ids) {
+      if (!ids.length) return;
+      hufsSetQuiz(mode, title, ids.map(id => ({ qIds: [id] })), 0);
+    }
+
+    let hufsPendingLaunch = null;
+    function hufsShowResumeModal(mode, title, units, savedProg) {
+      hufsPendingLaunch = { mode, title, units, savedProg };
+      const el = document.createElement('div');
+      el.id = 'resumeModal';
+      el.className = 'modal-backdrop';
+      el.innerHTML = `
+        <div class="modal-card">
+          <div style="font-size:17px; font-weight:900;">이어서 풀까요?</div>
+          <div style="font-size:13.5px; color:var(--sub); line-height:1.5;">
+            <strong>${escapeHtml(title)}</strong><br/>
+            이전에 <strong>${savedProg.unitIdx + 1} / ${units.length}번째</strong>까지 풀던 기록이 있어요.
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+            <button class="btn primary" onclick="hufsConfirmLaunch(true)">풀던 문제로 돌아가기 (${savedProg.unitIdx + 1}번부터)</button>
+            <button class="btn" onclick="hufsConfirmLaunch(false)">처음부터 새로 풀기 (1번부터)</button>
+            <button class="btn small" style="border:none; color:var(--muted);" onclick="hufsCloseResumeModal()">취소</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(el);
+    }
+    function hufsCloseResumeModal() {
+      const m = document.getElementById('resumeModal');
+      if (m) m.remove();
+      hufsPendingLaunch = null;
+    }
+    function hufsConfirmLaunch(resume) {
+      if (!hufsPendingLaunch) return;
+      const { mode, title, units, savedProg } = hufsPendingLaunch;
+      hufsCloseResumeModal();
+      hufsSetQuiz(mode, title, units,
+        resume ? Math.min(savedProg.unitIdx, units.length - 1) : 0,
+        resume ? (savedProg.selections || {}) : {},
+        resume ? (savedProg.submittedUnits || {}) : {});
+    }
+
+    function hufsLaunchExam(examId, startQId) {
+      const list = hufsExamQs(examId);
+      if (!list.length) return;
+      const units = list.map(q => ({ qIds: [q.id] }));
+      const mode = `hufs_exam_${examId}`;
+      const title = `${hufsExamLabel(examId)} (${list.length}문항)`;
+      if (startQId) {
+        const idx = Math.max(0, units.findIndex(u => u.qIds.includes(startQId)));
+        hufsSetQuiz(mode, title, units, idx);
+        return;
+      }
+      const prog = readLS(HUFS_KEYS.progress, {})[mode];
+      const sess = readLS(HUFS_KEYS.session, null);
+      const best = (sess && sess.book === 'hufs' && sess.mode === mode && sess.unitIdx > 0)
+        ? sess
+        : (prog && prog.unitIdx > 0 ? prog : null);
+      if (best && units.length > 1) {
+        hufsShowResumeModal(mode, title, units, best);
+        return;
+      }
+      hufsSetQuiz(mode, title, units, 0);
+    }
+
+    function hufsStartRandomQuiz() {
+      const pool = HUFS.questions.map(q => q.id);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      hufsStartQuiz('hufs_random', '오늘의 랜덤 10문항', pool.slice(0, 10));
+    }
+
+    function hufsStartReviewQuiz() {
+      const latest = hufsLatestByQ();
+      const scored = HUFS.questions.map(q => {
+        const lat = latest.get(q.id);
+        let p = 0;
+        if (!lat) p = 20;
+        else {
+          if (!lat.correct) p += 100;
+          p += Math.min(30, (Date.now() - Date.parse(lat.answered_at || 0)) / 86400000);
+        }
+        return { id: q.id, p };
+      }).sort((a, b) => b.p - a.p);
+      hufsStartQuiz('hufs_review', '미풀이·오답 10문항', scored.slice(0, 10).map(x => x.id));
+    }
+
+    function hufsSelectChoice(qId, num) {
+      const quiz = state.activeQuiz;
+      if (!quiz || quiz.submittedUnits[quiz.unitIdx]) return;
+      quiz.selections[qId] = num;
+      writeLS(HUFS_KEYS.session, quiz);
+      document.querySelectorAll(`[data-choice-q="${qId}"]`).forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.choiceNum) === num);
+      });
+      const btn = document.getElementById('hufsSubmitBtn');
+      if (btn) {
+        const unit = quiz.units[quiz.unitIdx];
+        btn.disabled = !unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
+      }
+    }
+
+    function hufsSubmitCurrent() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const unit = quiz.units[quiz.unitIdx];
+      if (!unit.qIds.every(id => Number.isInteger(quiz.selections[id]))) return;
+      const q = HUFS.qmap.get(unit.qIds[0]);
+      if (!q) return;
+      const a = hufsEffectiveAnswer(q);
+      const elapsed = Math.max(1, Math.round((Date.now() - (quiz.startTime || Date.now())) / 1000));
+      const attempts = hufsAttempts();
+      attempts.push({
+        question_id: q.id,
+        selected_option: quiz.selections[q.id],
+        correct: a ? (quiz.selections[q.id] === a.answer) : null,
+        ungraded: !a,
+        elapsed_seconds: elapsed,
+        answered_at: new Date().toISOString()
+      });
+      writeLS(HUFS_KEYS.attempts, attempts);
+      quiz.submittedUnits[quiz.unitIdx] = true;
+      writeLS(HUFS_KEYS.session, quiz);
+      hufsSaveProgress(quiz);
+      render();
+    }
+
+    function hufsRegisterAnswer(qId, n) {
+      if (!HUFS.qmap.has(qId)) return;
+      const manual = hufsManual();
+      manual[qId] = n;
+      writeLS(HUFS_KEYS.manual, manual);
+      const reviews = readLS(HUFS_KEYS.reviews, {});
+      reviews[qId] = { answer: n, source: '직접 등록', approved: true, registered_at: new Date().toISOString() };
+      writeLS(HUFS_KEYS.reviews, reviews);
+      const attempts = hufsAttempts();
+      for (let i = attempts.length - 1; i >= 0; i--) {
+        if (attempts[i].question_id === qId && attempts[i].ungraded) {
+          attempts[i].correct = attempts[i].selected_option === n;
+          attempts[i].ungraded = false;
+          break;
+        }
+      }
+      writeLS(HUFS_KEYS.attempts, attempts);
+      render();
+    }
+
+    function hufsClearAnswer(qId) {
+      const manual = hufsManual();
+      delete manual[qId];
+      writeLS(HUFS_KEYS.manual, manual);
+      const reviews = readLS(HUFS_KEYS.reviews, {});
+      delete reviews[qId];
+      writeLS(HUFS_KEYS.reviews, reviews);
+      render();
+    }
+
+    function hufsToggleBookmark(qId) {
+      const bm = hufsBookmarks();
+      if (bm[qId]) delete bm[qId]; else bm[qId] = true;
+      writeLS(HUFS_KEYS.bookmarks, bm);
+      render();
+    }
+
+    function hufsMoveUnit(delta) {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const next = quiz.unitIdx + delta;
+      if (next < 0 || next >= quiz.units.length) return;
+      quiz.unitIdx = next;
+      quiz.startTime = Date.now();
+      writeLS(HUFS_KEYS.session, quiz);
+      hufsSaveProgress(quiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function hufsExitQuiz() {
+      if (state.activeQuiz) {
+        writeLS(HUFS_KEYS.session, state.activeQuiz);
+        hufsSaveProgress(state.activeQuiz);
+      }
+      state.activeQuiz = null;
+      render();
+    }
+
+    function hufsResumeSession() {
+      const saved = readLS(HUFS_KEYS.session, null);
+      if (!saved || !saved.units?.length) return;
+      saved.startTime = Date.now();
+      state.activeQuiz = saved;
+      render();
+    }
+
+    function hufsOpenJumpModal() {
+      const quiz = state.activeQuiz;
+      if (!quiz || !quiz.units?.length) return;
+      const latest = hufsLatestByQ();
+      const examsPresent = [...new Set(quiz.units.map(u => HUFS.qmap.get(u.qIds[0])?.exam).filter(Boolean))];
+      let activeE = 0;
+      const el = document.createElement('div');
+      el.id = 'jumpModal';
+      el.className = 'modal-backdrop';
+      el.onclick = (e) => { if (e.target === el) el.remove(); };
+
+      function drawJump() {
+        const chips = [`<button class="tab-chip ${activeE === 0 ? 'active' : ''}" data-je="0">전체</button>`]
+          .concat(examsPresent.map(ex => `<button class="tab-chip ${activeE === ex ? 'active' : ''}" data-je="${ex}">${escapeHtml(hufsExamLabel(ex))}</button>`)).join('');
+        const rows = quiz.units.map((u, idx) => {
+          const q = HUFS.qmap.get(u.qIds[0]);
+          if (!q) return null;
+          if (activeE && q.exam !== activeE) return null;
+          const lat = latest.get(q.id);
+          const isCur = idx === quiz.unitIdx;
+          return `
+            <div class="q-row" data-jidx="${idx}" style="padding:9px 11px; ${isCur ? 'border-color:var(--brand); background:var(--brand-soft);' : ''}">
+              <div class="q-row-top">
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <strong>${idx + 1}. ${escapeHtml(hufsQLabel(q))}</strong>
+                  ${isCur ? `<span class="pill blue">현재</span>` : ''}
+                </div>
+                ${lat ? `<span class="pill ${lat.correct ? 'ok' : 'bad'}">${lat.correct ? '정답' : '오답'}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).filter(Boolean).join('');
+
+        el.innerHTML = `
+          <div class="modal-card" style="max-height:78vh; padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:15px;">문항 바로 이동 (${quiz.units.length}개)</strong>
+              <button class="btn small" id="jumpCloseBtn">닫기</button>
+            </div>
+            ${examsPresent.length > 1 ? `<div class="tabs-row" style="margin:0;">${chips}</div>` : ''}
+            <div class="list" style="overflow-y:auto; max-height:54vh; gap:6px;">${rows}</div>
+          </div>
+        `;
+        el.querySelector('#jumpCloseBtn').onclick = () => el.remove();
+        el.querySelectorAll('[data-je]').forEach(b => b.onclick = () => { activeE = b.dataset.je === '0' ? 0 : b.dataset.je; drawJump(); });
+        el.querySelectorAll('[data-jidx]').forEach(r => r.onclick = () => {
+          quiz.unitIdx = Number(r.dataset.jidx);
+          quiz.startTime = Date.now();
+          writeLS(HUFS_KEYS.session, quiz);
+          hufsSaveProgress(quiz);
+          el.remove();
+          window.scrollTo(0, 0);
+          render();
+        });
+      }
+      drawJump();
+      document.body.appendChild(el);
+    }
+
+    function renderHufsQuizView() {
+      const quiz = state.activeQuiz;
+      const unit = quiz.units[quiz.unitIdx];
+      const submitted = !!quiz.submittedUnits[quiz.unitIdx];
+      const allSelected = unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
+      const pct = Math.round(((quiz.unitIdx + 1) / quiz.units.length) * 100);
+
+      setTopbar('한국외대 800제', `${quiz.title} · ${quiz.unitIdx + 1}/${quiz.units.length}`);
+      document.getElementById('topbarRight').innerHTML = `<button class="btn small" onclick="hufsExitQuiz()">나가기</button>`;
+
+      const body = unit.qIds.map(qId => {
+        const q = HUFS.qmap.get(qId);
+        if (!q) return '';
+        const a = hufsEffectiveAnswer(q);
+        const sel = quiz.selections[qId];
+        const isBM = !!hufsBookmarks()[q.id];
+        const circ = n => ['①', '②', '③', '④', '⑤'][n - 1] || n;
+
+        const choiceHtml = `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px;">` +
+          [1, 2, 3, 4].map(n => {
+            let cls = 'choice-btn';
+            if (submitted && a) {
+              if (n === a.answer) cls += ' correct';
+              else if (n === sel) cls += ' wrong';
+            } else if (n === sel) cls += ' selected';
+            return `<button class="${cls}" data-choice-q="${q.id}" data-choice-num="${n}" style="justify-content:center; padding:12px 4px; font-weight:800;" onclick="hufsSelectChoice('${q.id}', ${n})">${circ(n)}</button>`;
+          }).join('') + `</div>`;
+
+        let resultHtml = '';
+        if (submitted) {
+          if (a) {
+            const ok = sel === a.answer;
+            resultHtml = `
+              <div class="result-banner ${ok ? 'ok' : 'bad'}">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                  <strong style="color:${ok ? 'var(--ok)' : 'var(--bad)'}; font-size:14px;">${ok ? '✓ 정답 일치!' : `✕ 아쉽네요 (선택 ${sel}번 · 정답 ${a.answer}번)`}</strong>
+                  <span class="pill ${a.official ? 'ok' : 'warn'}">${escapeHtml(a.source)}</span>
+                </div>
+              </div>
+            `;
+          } else {
+            resultHtml = `
+              <div class="result-banner" style="background:var(--warn-soft); border:1px solid #FDE68A;">
+                <div style="font-weight:800; color:var(--warn);">선택 ${sel}번 저장됨 (정답 미등록 문항)</div>
+                <div style="font-size:12px; color:var(--sub);">답지를 알고 계시면 정답 번호를 등록해 주세요 — 등록하면 그 기준으로 채점돼요:</div>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                  ${[1, 2, 3, 4].map(n => `<button class="btn small" style="flex:1;" onclick="hufsRegisterAnswer('${q.id}', ${n})">${n}번</button>`).join('')}
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="card">
+            <div class="q-row-top" style="margin-bottom:9px;">
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <span class="pill blue">${escapeHtml(hufsQLabel(q))}</span>
+                ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.official ? '직접 등록' : '참고 정답'} ${a.answer}</span>` : `<span class="pill warn">정답 미등록</span>`}
+              </div>
+              <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
+            </div>
+            <img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" />
+            ${choiceHtml}
+            ${resultHtml}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').innerHTML = `
+        <div class="quiz-progress">
+          <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+          <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="hufsOpenJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
+        </div>
+        ${body}
+        <div style="display:flex; gap:8px;">
+          <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="hufsMoveUnit(-1)">◀ 이전</button>
+          ${!submitted
+            ? `<button id="hufsSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="hufsSubmitCurrent()">정답 확인</button>`
+            : `<span class="btn ok" style="flex:1; pointer-events:none;">채점 완료</span>`
+          }
+          ${quiz.unitIdx < quiz.units.length - 1
+            ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="hufsMoveUnit(1)">다음 ▶</button>`
+            : `<button class="btn ok" onclick="hufsExitQuiz()">완료 🎉</button>`
+          }
+        </div>
+      `;
+    }
+
+    function renderHufsDashboard() {
+      const s = hufsStats();
+      const saved = readLS(HUFS_KEYS.session, null);
+      setTopbar('한국외대 800제', `800문항 · 16회분 · 풀이 ${s.solvedCount}`);
+      document.getElementById('topbarRight').innerHTML = '';
+
+      const examTiles = HUFS.exams.map(ex => {
+        const qs = hufsExamQs(ex.id);
+        const solved = qs.filter(q => s.latest.has(q.id)).length;
+        const pct = qs.length ? Math.round((solved / qs.length) * 100) : 0;
+        return `
+          <div class="round-tile" onclick="hufsLaunchExam('${ex.id}')">
+            <div class="round-name">${escapeHtml(ex.label)}</div>
+            <div class="type-bar"><div style="width:${pct}%"></div></div>
+            <div class="round-info">${qs.length}문항 · 풀이 ${solved}/${qs.length}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').innerHTML = `
+        <section class="hero">
+          <div class="hero-top">
+            <div>
+              <div class="hero-kicker">HUFS TRANSFER ARCHIVE</div>
+              <div class="hero-title">한국외대 기출 800제 · 16회분</div>
+            </div>
+            <div class="hero-acc">
+              <div class="hero-acc-num">${s.accuracy !== null ? s.accuracy + '%' : '—'}</div>
+              <div class="hero-acc-lbl">정답률 (${s.solvedCount}/${s.total})</div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="hero-btn white" onclick="hufsStartReviewQuiz()">🎯 미풀이·오답 10문항</button>
+            <button class="hero-btn glass" onclick="hufsStartRandomQuiz()">⚡ 랜덤 10문항</button>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="hero-meta" style="flex:1;">
+              <span>총 ${s.total}문항 · 참고정답 ${s.total - s.unresolved} · 미등록 ${s.unresolved}</span>
+              <span>참고 정답 기준</span>
+            </div>
+            <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;flex:0 0 auto;" onclick="openResetModal()">🔄 초기화</button>
+          </div>
+          <div style="font-size:10.5px; color:#BFDBFE;">정답은 자체 풀이 '참고 정답'(미검수) 기준이라 실제 정답과 다를 수 있어요. 틀린 문항은 검수 탭에서 직접 정답을 등록할 수 있어요.</div>
+        </section>
+
+        ${saved && saved.units?.length ? `
+          <section class="card" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <div style="font-size:13.5px; font-weight:800;">풀던 문제가 남아 있어요</div>
+              <div style="font-size:12px; color:var(--sub);">${escapeHtml(saved.title)} (${saved.unitIdx + 1}/${saved.units.length})</div>
+            </div>
+            <button class="btn primary small" onclick="hufsResumeSession()">이어 풀기 ▶</button>
+          </section>
+        ` : ''}
+
+        <section class="card">
+          <div class="sec-head">
+            <span class="sec-title">회차별 전체 보기 (2019~2026)</span>
+            <span class="sec-sub">16회분 · 회차당 50문항</span>
+          </div>
+          <div class="round-grid">${examTiles}</div>
+        </section>
+      `;
+    }
+
+    function renderHufsRounds() {
+      if (!HUFS.exams.find(e => e.id === state.hufsExam)) state.hufsExam = HUFS.exams[0]?.id || null;
+      const ex = state.hufsExam;
+      const list = ex ? hufsExamQs(ex) : [];
+      const latest = hufsLatestByQ();
+      setTopbar('한국외대 800제', ex ? `${hufsExamLabel(ex)} · 전체 문항` : '회차');
+      document.getElementById('topbarRight').innerHTML = '';
+
+      const chips = HUFS.exams.map(e =>
+        `<button class="tab-chip ${ex === e.id ? 'active' : ''}" onclick="state.hufsExam='${e.id}'; render();">${escapeHtml(e.label)}</button>`
+      ).join('');
+
+      const rowsHtml = list.map(q => {
+        const a = hufsEffectiveAnswer(q);
+        const lat = latest.get(q.id);
+        return `
+          <div class="q-row" onclick="hufsLaunchExam('${ex}', '${q.id}')">
+            <div class="q-row-top">
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <strong>${q.number}번</strong>
+                ${a ? `<span class="pill ${a.official ? 'ok' : 'blue'}">${a.official ? '직접 등록' : '참고 정답'} ${a.answer}</span>` : `<span class="pill warn">정답 미등록</span>`}
+              </div>
+              ${lat ? `<span class="pill ${lat.correct ? 'ok' : 'bad'}">${lat.correct ? '정답' : '오답'}</span>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').innerHTML = `
+        <div class="tabs-row">${chips}</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="font-size:13px; font-weight:800; color:var(--sub);">${ex ? escapeHtml(hufsExamLabel(ex)) : ''} · 총 ${list.length}문항</span>
+          <button class="btn primary small" ${!list.length ? 'disabled' : ''} onclick="hufsLaunchExam('${ex}')">
+            이 회차 ${list.length}문항 순서대로 ▶
+          </button>
+        </div>
+        <div class="list">${rowsHtml || '<div class="card">문항이 없습니다.</div>'}</div>
+      `;
+    }
+
+    function hufsExportBackup() {
+      const payload = { exported_at: new Date().toISOString(), book: 'hufs', attempts: hufsAttempts(), bookmarks: hufsBookmarks(), manual: hufsManual(), reviews: readLS(HUFS_KEYS.reviews, {}) };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `hufs_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function hufsImportBackup(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.attempts)) writeLS(HUFS_KEYS.attempts, parsed.attempts);
+          if (parsed.bookmarks) writeLS(HUFS_KEYS.bookmarks, parsed.bookmarks);
+          if (parsed.manual) writeLS(HUFS_KEYS.manual, parsed.manual);
+          if (parsed.reviews) writeLS(HUFS_KEYS.reviews, parsed.reviews);
+          render();
+        } catch {}
+      };
+      reader.readAsText(file);
+    }
+
+    function renderHufsNotes() {
+      const attempts = hufsAttempts().slice().reverse();
+      const bm = hufsBookmarks();
+      const latest = hufsLatestByQ();
+      setTopbar('한국외대 800제', '오답노트 · 북마크 · 학습 기록');
+      document.getElementById('topbarRight').innerHTML = '';
+
+      const wrongIds = [...latest.entries()].filter(([, a]) => !a.correct).map(([id]) => id);
+      const bmIds = Object.keys(bm).filter(id => HUFS.qmap.has(id));
+
+      let body = '';
+      if (state.hufsNotesTab === 'wrong') {
+        body = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800;">오답 ${wrongIds.length}문항 <span style="font-size:10.5px; color:var(--muted);">(참고 정답 기준)</span></span>
+            <button class="btn primary small" ${!wrongIds.length ? 'disabled' : ''} onclick="hufsStartQuiz('hufs_wrong', '오답 다시 풀기', ${JSON.stringify(wrongIds).replace(/"/g, "'")})">오답 전체 풀기 ▶</button>
+          </div>
+          <div class="list">${wrongIds.map(id => {
+            const q = HUFS.qmap.get(id);
+            const lat = latest.get(id);
+            return `<div class="q-row" onclick="hufsStartQuiz('hufs_wrong_one', '오답 복습', ['${id}'])">
+              <div class="q-row-top"><strong>${escapeHtml(hufsQLabel(q))}</strong><span class="pill bad">선택 ${lat.selected_option}번</span></div>
+            </div>`;
+          }).join('') || '<div class="card">아직 오답이 없어요!</div>'}</div>
+        `;
+      } else if (state.hufsNotesTab === 'bookmarks') {
+        body = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800;">북마크 ${bmIds.length}문항</span>
+            <button class="btn primary small" ${!bmIds.length ? 'disabled' : ''} onclick="hufsStartQuiz('hufs_bm', '북마크 복습', ${JSON.stringify(bmIds).replace(/"/g, "'")})">북마크 풀기 ▶</button>
+          </div>
+          <div class="list">${bmIds.map(id => {
+            const q = HUFS.qmap.get(id);
+            return `<div class="q-row" onclick="hufsStartQuiz('hufs_bm_one', '북마크 복습', ['${id}'])">
+              <div class="q-row-top"><strong>${escapeHtml(hufsQLabel(q))}</strong></div>
+            </div>`;
+          }).join('') || '<div class="card">북마크한 문항이 없어요.</div>'}</div>
+        `;
+      } else {
+        body = `<div class="list">${attempts.slice(0, 40).map(at => `
+          <div class="q-row">
+            <div class="q-row-top">
+              <strong>${HUFS.qmap.has(at.question_id) ? escapeHtml(hufsQLabel(HUFS.qmap.get(at.question_id))) : escapeHtml(at.question_id)}</strong>
+              <span class="pill ${at.correct === true ? 'ok' : (at.correct === false ? 'bad' : 'warn')}">${at.correct === true ? '정답' : (at.correct === false ? '오답' : '미채점')} · 참고 정답 기준</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--muted);">선택 ${at.selected_option}번 · ${at.elapsed_seconds}초 · ${String(at.answered_at).slice(0, 16).replace('T', ' ')}</div>
+          </div>`).join('') || '<div class="card">풀이 기록이 없어요.</div>'}</div>`;
+      }
+
+      document.getElementById('app').innerHTML = `
+        <div class="tabs-row">
+          <button class="tab-chip ${state.hufsNotesTab === 'wrong' ? 'active' : ''}" onclick="state.hufsNotesTab='wrong'; render();">오답노트</button>
+          <button class="tab-chip ${state.hufsNotesTab === 'bookmarks' ? 'active' : ''}" onclick="state.hufsNotesTab='bookmarks'; render();">북마크</button>
+          <button class="tab-chip ${state.hufsNotesTab === 'history' ? 'active' : ''}" onclick="state.hufsNotesTab='history'; render();">풀이 이력</button>
+        </div>
+        ${body}
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:8px;"><span class="sec-title">기록 백업 / 복원</span></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn small" onclick="hufsExportBackup()">⬇️ JSON 백업</button>
+            <label class="btn small" style="cursor:pointer;">⬆️ JSON 복원<input type="file" accept="application/json" style="display:none;" onchange="hufsImportBackup(event)" /></label>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHufsAdmin() {
+      setTopbar('한국외대 800제', '정답 등록 · 검수');
+      document.getElementById('topbarRight').innerHTML = '';
+
+      if (state.hufsAdminId && HUFS.qmap.has(state.hufsAdminId)) {
+        const q = HUFS.qmap.get(state.hufsAdminId);
+        const a = hufsEffectiveAnswer(q);
+        const manual = hufsManual();
+        document.getElementById('app').innerHTML = `
+          <div class="card">
+            <div class="q-row-top">
+              <strong>${escapeHtml(hufsQLabel(q))}</strong>
+              <button class="btn small" onclick="state.hufsAdminId=null; render();">← 목록</button>
+            </div>
+          </div>
+          <div class="card"><img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" /></div>
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div style="font-size:12.5px; color:var(--sub); line-height:1.55;">
+              현재 상태: ${a ? `<strong>${a.official ? '직접 등록' : '참고 정답(미검수)'}</strong> ${a.answer}번` : '<strong>정답 미등록</strong>'}
+              ${Number.isInteger(q.answer) && manual[q.id] ? '<br/>⚠️ 참고 정답을 덮어쓴 상태예요. 원래대로 돌리려면 아래 해제를 눌러 주세요.' : ''}
+            </div>
+            <div style="display:flex; gap:6px;">
+              ${[1, 2, 3, 4].map(n => `<button class="btn ${manual[q.id] === n ? 'ok' : 'primary'}" style="flex:1;" onclick="hufsRegisterAnswer('${q.id}', ${n})">${n}번${manual[q.id] === n ? ' ✓' : ''}</button>`).join('')}
+            </div>
+            ${manual[q.id] ? `<button class="btn small" style="border-color:var(--bad); color:var(--bad);" onclick="hufsClearAnswer('${q.id}')">등록 정답 해제</button>` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      const manual = hufsManual();
+      let filtered = HUFS.questions;
+      if (state.hufsAdminFilter === 'unresolved') filtered = filtered.filter(q => q.answer === null && !manual[q.id]);
+      else if (state.hufsAdminFilter === 'manual') filtered = filtered.filter(q => manual[q.id]);
+      if (state.hufsAdminQuery) {
+        const qs = state.hufsAdminQuery.toLowerCase();
+        filtered = filtered.filter(q => q.id.toLowerCase().includes(qs) || String(q.number) === qs);
+      }
+
+      document.getElementById('app').innerHTML = `
+        <div class="tabs-row">
+          <button class="tab-chip ${state.hufsAdminFilter === 'unresolved' ? 'active' : ''}" onclick="state.hufsAdminFilter='unresolved'; render();">미등록</button>
+          <button class="tab-chip ${state.hufsAdminFilter === 'manual' ? 'active' : ''}" onclick="state.hufsAdminFilter='manual'; render();">직접 등록</button>
+          <button class="tab-chip ${state.hufsAdminFilter === 'all' ? 'active' : ''}" onclick="state.hufsAdminFilter='all'; render();">전체</button>
+        </div>
+        <input class="input" placeholder="문항 ID 또는 번호 검색..." value="${escapeHtml(state.hufsAdminQuery)}" oninput="state.hufsAdminQuery=this.value; render();" />
+        <div style="font-size:12px; color:var(--muted);">검색 결과 ${filtered.length}문항 (상위 50개 표시)</div>
+        <div class="list">${filtered.slice(0, 50).map(q => {
+          const a = hufsEffectiveAnswer(q);
+          return `<div class="q-row" onclick="state.hufsAdminId='${q.id}'; render();">
+            <div class="q-row-top">
+              <strong>${escapeHtml(hufsQLabel(q))}</strong>
+              <span class="pill ${a ? (a.official ? 'ok' : 'warn') : 'warn'}">${a ? (a.official ? `직접 등록 ${a.answer}` : `참고 정답 ${a.answer}`) : '정답 미등록'}</span>
+            </div>
+            <div style="font-size:12px; color:var(--sub);">${q.id}</div>
+          </div>`;
+        }).join('') || '<div class="card">해당 문항이 없어요.</div>'}</div>
+      `;
+    }
+
+    // ================= 공통 렌더 =================
     function render() {
+      if (state.activeQuiz && state.activeQuiz.book === 'hufs') { renderHufsQuizView(); return; }
       if (state.activeQuiz) { renderQuizView(); return; }
+      if (state.book === 'hufs') {
+        if (state.tab === 'dashboard') renderHufsDashboard();
+        else if (state.tab === 'rounds') renderHufsRounds();
+        else if (state.tab === 'notes') renderHufsNotes();
+        else if (state.tab === 'admin') renderHufsAdmin();
+        return;
+      }
       if (state.tab === 'dashboard') renderDashboard();
       else if (state.tab === 'rounds') renderRounds();
       else if (state.tab === 'notes') renderNotes();
@@ -1699,6 +2490,13 @@
       ATLAS = bank.atlas || {};
       QMAP = new Map(QUESTIONS.map(q => [q.id, q]));
       ANSWERS = new Map((bank.answers || []).map(a => [a.id, a]));
+
+      HUFS.exams = (window.HUFS_DATA && window.HUFS_DATA.exams) || [];
+      HUFS.questions = (window.HUFS_DATA && window.HUFS_DATA.questions) || [];
+      HUFS.qmap = new Map(HUFS.questions.map(q => [q.id, q]));
+
+      state.book = readLS(BOOK_KEY, 'd10') === 'hufs' && HUFS.questions.length ? 'hufs' : 'd10';
+      updateBookSwitch();
       render();
     }
 
