@@ -34,6 +34,7 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    .q-row, .btn, .choice-btn, .tab-chip, .type-tile, .hero-btn, .nav-btn { -webkit-user-select: none; user-select: none; }
 
     body {
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -767,7 +768,7 @@
     }
 
     function startRoundAt(roundNum, qId) {
-      const rQs = QUESTIONS.filter(q => q.round === roundNum);
+      const rQs = QUESTIONS.filter(q => q.round === roundNum).sort((a, b) => a.number - b.number);
       if (!rQs.length) return;
       const allIds = rQs.map(q => q.id);
       const units = buildQuizUnits(allIds);
@@ -784,9 +785,10 @@
         submittedUnits: {},
         startTime: Date.now()
       };
-      saveProgress();
-      render();
+      writeLS(STORAGE_KEYS.session, state.activeQuiz);
+      saveModeProgress(state.activeQuiz);
       window.scrollTo(0, 0);
+      render();
     }
 
     function openResetModal() {
