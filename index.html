@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="디시리즈" />
+  <meta name="theme-color" content="#0B1120" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <title>D-10 디시리즈</title>
+  <style>
+    :root {
+      --bg: #F4F6FA;
+      --card: #FFFFFF;
+      --soft: #F8FAFC;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --text: #0F172A;
+      --sub: #475569;
+      --muted: #64748B;
+      --brand: #2563EB;
+      --brand-dark: #1D4ED8;
+      --brand-soft: #EFF6FF;
+      --ok: #059669;
+      --ok-soft: #ECFDF5;
+      --bad: #E11D48;
+      --bad-soft: #FFF1F2;
+      --warn: #D97706;
+      --warn-soft: #FFFBEB;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .topbar-left { display: flex; align-items: center; gap: 9px; }
+    .logo-badge {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563EB, #4F46E5);
+      color: #fff; font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 10px rgba(37,99,235,0.28);
+    }
+    .topbar-title { font-size: 15.5px; font-weight: 800; letter-spacing: -0.02em; }
+    .topbar-sub { font-size: 11px; color: var(--muted); }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 14px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Hero Card */
+    .hero {
+      background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 12px 26px rgba(37, 99, 235, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .hero-kicker { font-size: 11.5px; font-weight: 700; color: #BFDBFE; }
+    .hero-title { font-size: 16px; font-weight: 800; letter-spacing: -0.03em; margin-top: 3px; white-space: nowrap; }
+    .hero-acc {
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.24);
+      border-radius: 14px;
+      padding: 8px 12px;
+      text-align: right;
+      min-width: 82px;
+    }
+    .hero-acc-num { font-size: 20px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .hero-acc-lbl { font-size: 10.5px; color: #DBEAFE; }
+
+    .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .hero-btn {
+      border: none;
+      border-radius: 13px;
+      padding: 12px 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease;
+    }
+    .hero-btn:active { transform: scale(0.98); }
+    .hero-btn.white { background: #fff; color: #1E3A8A; }
+    .hero-btn.glass { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+
+    .hero-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: #DBEAFE;
+      padding-top: 2px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 11px;
+      gap: 8px;
+    }
+    .sec-title { font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+    .sec-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+    /* Type Grid */
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .type-tile {
+      background: var(--soft);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .type-tile:active { transform: scale(0.98); border-color: var(--brand); }
+    .type-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .type-name { font-size: 14px; font-weight: 800; }
+    .type-cnt { font-size: 11px; font-weight: 700; color: var(--brand); background: var(--brand-soft); padding: 2px 7px; border-radius: 999px; }
+    .type-bar { height: 5px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin-bottom: 5px; }
+    .type-bar > div { height: 100%; background: var(--brand); border-radius: 999px; }
+    .type-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-weight: 600; }
+
+    /* Round Grid on Home */
+    .round-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    @media (min-width: 560px) {
+      .round-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+    .round-tile {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .round-tile:active { background: var(--brand-soft); border-color: var(--brand); }
+    .round-name { font-size: 13px; font-weight: 800; }
+    .round-info { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 13px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { background: var(--soft); }
+    .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    .btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .btn.small { font-size: 11.5px; padding: 6px 10px; border-radius: 9px; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--soft);
+      color: var(--sub);
+      white-space: nowrap;
+    }
+    .pill.blue { background: var(--brand-soft); border-color: #BFDBFE; color: var(--brand-dark); }
+    .pill.ok { background: var(--ok-soft); border-color: #A7F3D0; color: var(--ok); }
+    .pill.bad { background: var(--bad-soft); border-color: #FECDD3; color: var(--bad); }
+    .pill.warn { background: var(--warn-soft); border-color: #FDE68A; color: var(--warn); }
+
+    .tabs-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .tabs-row::-webkit-scrollbar { display: none; }
+    .tab-chip {
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-chip.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: #fff;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+
+    .q-row {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      cursor: pointer;
+    }
+    .q-row:active { background: var(--soft); }
+    .q-row-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Quiz Stage */
+    .quiz-progress {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .prog-track {
+      flex: 1;
+      height: 7px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #2563EB, #4F46E5);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .passage-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 14px;
+      font-family: "Times New Roman", Times, 'Pretendard', -apple-system, sans-serif;
+      font-size: 15.5px;
+      line-height: 1.78;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .stem-box {
+      font-family: "Times New Roman", Times, 'Pretendard', -apple-system, sans-serif;
+      font-size: 16px;
+      line-height: 1.78;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text);
+    }
+
+    .underline-hl {
+      text-decoration: underline;
+      text-decoration-color: #2563EB;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
+      background: #FEF08A;
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .inline-span {
+      padding: 1px 4px;
+      border-radius: 5px;
+      border-bottom: 2px solid #94A3B8;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .inline-span.selected { background: var(--brand-soft); border-bottom-color: var(--brand); color: var(--brand-dark); }
+    .inline-span.correct { background: var(--ok-soft); border-bottom-color: var(--ok); color: var(--ok); }
+    .inline-span.wrong { background: var(--bad-soft); border-bottom-color: var(--bad); color: var(--bad); }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 13px;
+      padding: 12px 13px;
+      font-family: "Times New Roman", Times, 'Pretendard', -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .choice-btn.selected { border-color: var(--brand); background: var(--brand-soft); }
+    .choice-btn.correct { border-color: var(--ok); background: var(--ok-soft); }
+    .choice-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+    .choice-num { font-weight: 800; min-width: 22px; color: var(--sub); }
+
+    .conf-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+    .conf-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--soft);
+      color: var(--sub);
+      padding: 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .conf-btn.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+    .result-banner {
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .result-banner.ok { background: var(--ok-soft); border: 1px solid #A7F3D0; }
+    .result-banner.bad { background: var(--bad-soft); border: 1px solid #FECDD3; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      z-index: 40;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 4px calc(7px + env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px 2px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--brand); }
+    .nav-ico { font-size: 17px; }
+
+    .input, .textarea, .select {
+      width: 100%;
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13.5px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    .textarea { min-height: 92px; resize: vertical; }
+    .img-frame { width: 100%; border: 1px solid var(--border); border-radius: 12px; display: block; }
+    .q-banner {
+      background: #EFF6FF;
+      border: 1.5px solid #BFDBFE;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-family: "Times New Roman", Times, 'Pretendard', -apple-system, sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1E3A8A;
+      line-height: 1.52;
+      margin-bottom: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .q-banner-badge {
+      flex: 0 0 auto;
+      background: var(--brand);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal-card {
+      width: 100%; max-width: 360px;
+      background: var(--card); border-radius: 20px;
+      padding: 20px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* Dark Mode */
+    html.dark {
+      --bg: #0B1120;
+      --card: #131C31;
+      --soft: #1B2740;
+      --border: #24324D;
+      --border-strong: #334669;
+      --text: #F1F5F9;
+      --sub: #CBD5E1;
+      --muted: #94A3B8;
+      --brand: #3B82F6;
+      --brand-dark: #60A5FA;
+      --brand-soft: rgba(59, 130, 246, 0.16);
+      --ok: #34D399;
+      --ok-soft: rgba(16, 185, 129, 0.16);
+      --bad: #FB7185;
+      --bad-soft: rgba(244, 63, 94, 0.16);
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    html.dark .topbar { background: rgba(11, 17, 32, 0.92); }
+    html.dark .bottom-nav { background: rgba(19, 28, 49, 0.96); }
+    html.dark .hero { background: linear-gradient(135deg, #172554 0%, #1D4ED8 100%); box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45); }
+    html.dark .hero-btn.white { background: #F1F5F9; color: #0F172A; }
+    html.dark .btn,
+    html.dark .tab-chip,
+    html.dark .q-row,
+    html.dark .choice-btn,
+    html.dark .input,
+    html.dark .textarea,
+    html.dark .select {
+      background: var(--card);
+      color: var(--text);
+    }
+    html.dark .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+    html.dark .btn.ok { background: #059669; border-color: #059669; color: #fff; }
+    html.dark .tab-chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+    html.dark .passage-box { background: var(--soft); }
+    html.dark .type-bar,
+    html.dark .progress-track { background: #24324D; }
+    html.dark .choice-btn.selected { border-color: var(--brand); background: var(--brand-soft); }
+    html.dark .choice-btn.correct { border-color: var(--ok); background: var(--ok-soft); }
+    html.dark .choice-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+    html.dark .conf-btn.active { background: var(--brand); color: #fff; border-color: var(--brand); }
+    html.dark .result-banner.ok { border-color: rgba(52, 211, 153, 0.35); }
+    html.dark .result-banner.bad { border-color: rgba(251, 113, 133, 0.35); }
+    html.dark .underline-hl { background: rgba(250, 204, 21, 0.25); color: #FEF08A; text-decoration-color: #60A5FA; }
+    html.dark .q-banner { background: rgba(59, 130, 246, 0.14); border-color: rgba(96, 165, 250, 0.35); color: #DBEAFE; }
+    html.dark canvas.img-frame,
+    html.dark img.img-frame {
+      filter: none;
+      border-color: var(--border-strong);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="logo-badge">D10</div>
+      <div>
+        <div class="topbar-title">D-10 편입영어</div>
+        <div id="topbarSub" class="topbar-sub">불러오는 중...</div>
+      </div>
+    </div>
+    <div id="topbarRight"></div>
+  </header>
+
+  <main id="app" class="container">
+    <div class="card">데이터를 불러오고 있습니다...</div>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="goTab('dashboard')"><span class="nav-ico">🏠</span><span>홈</span></button>
+    <button class="nav-btn" data-tab="rounds" onclick="goTab('rounds')"><span class="nav-ico">📚</span><span>회차</span></button>
+    <button class="nav-btn" data-tab="notes" onclick="goTab('notes')"><span class="nav-ico">📝</span><span>오답·기록</span></button>
+    <button class="nav-btn" data-tab="admin" onclick="goTab('admin')"><span class="nav-ico">🛠️</span><span>검수</span></button>
+  </nav>
+
+  <script src="data/bank.js"></script>
+  <script>
+    const STORAGE_KEYS = {
+      attempts: 'd10_attempts_v1',
+      bookmarks: 'd10_bookmarks_v1',
+      reviews: 'd10_reviews_v1',
+      session: 'd10_session_v1',
+      progress: 'd10_progress_v1'
+    };
+
+    const TYPE_LABELS = {
+      vocabulary: '어휘',
+      grammar: '어법',
+      logic: '논리',
+      reading: '독해',
+      unclassified: '미분류'
+    };
+
+    let MANIFEST = null;
+    let QUESTIONS = [];
+    let PASSAGES = {};
+    let ANSWERS = new Map();
+    let QMAP = new Map();
+    let ATLAS = {};
+
+    let state = {
+      tab: 'dashboard',
+      roundNum: 1,
+      roundSet: 'exam',
+      notesTab: 'wrong',
+      adminFilter: 'pending',
+      adminQuery: '',
+      adminRound: 'all',
+      activeQuiz: null,
+      adminSelectedId: null
+    };
+
+    function readLS(key, fallback) {
+      try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; }
+      catch { return fallback; }
+    }
+    function writeLS(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+    function getAttempts() { return readLS(STORAGE_KEYS.attempts, []); }
+    function getBookmarks() { return readLS(STORAGE_KEYS.bookmarks, {}); }
+    function getReviews() { return readLS(STORAGE_KEYS.reviews, {}); }
+
+    function getEffectiveQuestion(q) {
+      const ov = getReviews()[q.id];
+      return ov ? { ...q, ...ov } : q;
+    }
+
+    function getEffectiveAnswer(q) {
+      const ov = getReviews()[q.id];
+      if (ov && ov.approved && Number.isInteger(ov.answer)) {
+        return {
+          id: q.id,
+          version_id: ov.version_id,
+          grading_enabled: true,
+          answer: ov.answer,
+          official: false,
+          option_analysis: ov.option_analysis || null,
+          revision_recheck: ov.revision_recheck || '검수 승인 완료'
+        };
+      }
+      return ANSWERS.get(q.id) || null;
+    }
+
+    function isQuizEligible(rawQ) {
+      const q = getEffectiveQuestion(rawQ);
+      const a = getEffectiveAnswer(rawQ);
+      return !!(
+        q.render_mode !== 'scan_reference' &&
+        q.delivery?.automatic_quiz_allowed &&
+        a && a.grading_enabled &&
+        a.version_id === q.version_id &&
+        Number.isInteger(a.answer) &&
+        a.answer >= 1 && a.answer <= q.option_count
+      );
+    }
+
+    function isIndependentAllowed(rawQ) {
+      const q = getEffectiveQuestion(rawQ);
+      return isQuizEligible(rawQ) && !!q.delivery?.random_independent_allowed && !q.shared_passage_id;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function cleanFlowText(str) {
+      return String(str ?? '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\n+(?=\s*(?:Which of|What |Why |How |Where |When |Who |According to|All of the following|Each of the following|The author|It can be inferred|The word |The phrase |In paragraph|Choose |Select |Insert |Look at the))/g, '\n\n')
+        .split(/\n{2,}/)
+        .map(para => para.replace(/\n+(?!\s*(?:\([A-Ea-e1-9]\)|[1-9][.)]|[①-⑤]|•|- ))/g, ' ').replace(/[ \t]+/g, ' ').trim())
+        .join('\n\n');
+    }
+
+    function splitStemAndQuestion(text) {
+      const cleaned = cleanFlowText(text);
+      const paras = cleaned.split(/\n{2,}/).filter(Boolean);
+      const qRegex = /^(?:Which of|What |Why |How |Where |When |Who |According to|All of the following|Each of the following|The author|It can be inferred|The word |The phrase |In paragraph|Choose |Select |Insert |Look at the)/i;
+      if (paras.length >= 2 && qRegex.test(paras[paras.length - 1].trim())) {
+        const qText = paras.pop();
+        return { body: paras.join('\n\n'), qText };
+      }
+      return { body: cleaned, qText: '' };
+    }
+
+    function applyUnderline(text, target) {
+      const safe = escapeHtml(cleanFlowText(text));
+      if (!target) return safe;
+      const t = escapeHtml(cleanFlowText(target));
+      return (t && safe.includes(t)) ? safe.replace(t, `<span class="underline-hl">${t}</span>`) : safe;
+    }
+
+    function renderInlineStem(q, selectedNum, gradedAnswer, isSubmitted) {
+      let html = escapeHtml(cleanFlowText(q.stem_text || ''));
+      const circled = ['①', '②', '③', '④', '⑤'];
+      (q.marked_spans || []).forEach(sp => {
+        const mark = circled[sp.number - 1] || `(${sp.number})`;
+        let cls = 'inline-span';
+        if (isSubmitted) {
+          if (sp.number === gradedAnswer) cls += ' correct';
+          else if (sp.number === selectedNum) cls += ' wrong';
+        } else if (sp.number === selectedNum) cls += ' selected';
+        const n1 = escapeHtml(mark + sp.text);
+        const n2 = escapeHtml(mark + ' ' + sp.text);
+        if (html.includes(n1)) html = html.replace(n1, `<span class="${cls}" onclick="selectChoice('${q.id}', ${sp.number})">${mark}${escapeHtml(sp.text)}</span>`);
+        else if (html.includes(n2)) html = html.replace(n2, `<span class="${cls}" onclick="selectChoice('${q.id}', ${sp.number})">${mark} ${escapeHtml(sp.text)}</span>`);
+      });
+      return html;
+    }
+
+    function computeStats() {
+      const attempts = getAttempts();
+      const eligibleQs = QUESTIONS.filter(isQuizEligible);
+      const latestByQ = new Map();
+      for (const at of attempts) {
+        if (!QMAP.has(at.question_id)) continue;
+        if (at.correct === null || at.correct === undefined) continue;
+        const prev = latestByQ.get(at.question_id);
+        if (!prev || at.answered_at > prev.answered_at) latestByQ.set(at.question_id, at);
+      }
+      const solvedCount = latestByQ.size;
+      const correctCount = [...latestByQ.values()].filter(a => a.correct).length;
+      const accuracy = solvedCount > 0 ? Math.round((correctCount / solvedCount) * 100) : null;
+
+      const byType = {};
+      ['vocabulary', 'grammar', 'logic', 'reading', 'unclassified'].forEach(t => {
+        byType[t] = { total: 0, solved: 0, correct: 0 };
+      });
+      for (const rawQ of QUESTIONS) {
+        const q = getEffectiveQuestion(rawQ);
+        const t = TYPE_LABELS[q.type] ? q.type : 'unclassified';
+        byType[t].total++;
+        const lat = latestByQ.get(q.id);
+        if (lat) { byType[t].solved++; if (lat.correct) byType[t].correct++; }
+      }
+
+      return {
+        total: QUESTIONS.length,
+        exam: QUESTIONS.filter(q => q.set === 'exam').length,
+        bonus: QUESTIONS.filter(q => q.set === 'bonus').length,
+        eligible: eligibleQs.length,
+        pending: QUESTIONS.length - eligibleQs.length,
+        solvedCount, accuracy, latestByQ, byType
+      };
+    }
+
+    function buildQuizUnits(qIds) {
+      const seenGroup = new Set();
+      const units = [];
+      for (const id of qIds) {
+        const rawQ = QMAP.get(id);
+        if (!rawQ || !isQuizEligible(rawQ)) continue;
+        const q = getEffectiveQuestion(rawQ);
+        if (q.shared_passage_id && PASSAGES[q.shared_passage_id]?.text) {
+          if (seenGroup.has(q.shared_passage_id)) continue;
+          seenGroup.add(q.shared_passage_id);
+          const p = PASSAGES[q.shared_passage_id];
+          const members = p.question_ids.filter(mid => QMAP.get(mid) && isQuizEligible(QMAP.get(mid)));
+          if (members.length === p.question_ids.length) units.push({ type: 'group', passageId: q.shared_passage_id, qIds: members });
+        } else {
+          units.push({ type: 'single', passageId: null, qIds: [q.id] });
+        }
+      }
+      return units;
+    }
+
+    function renderCropBox(cp) {
+      const info = ATLAS[cp];
+      if (!info) return `<img class="img-frame" style="margin-bottom:8px;" src="${cp}" />`;
+      const uid = 'crop_' + Math.random().toString(36).slice(2, 9);
+      setTimeout(() => {
+        const cv = document.getElementById(uid);
+        if (!cv) return;
+        const img = new Image();
+        img.onload = () => {
+          cv.width = info.w;
+          cv.height = info.h;
+          const ctx = cv.getContext('2d');
+          ctx.drawImage(img, info.x, info.y, info.w, info.h, 0, 0, info.w, info.h);
+        };
+        img.src = info.s;
+      }, 0);
+      return `<canvas id="${uid}" class="img-frame" style="margin-bottom:8px; height:auto;"></canvas>`;
+    }
+
+    function renderScanMedia(rawQ) {
+      const crops = rawQ.scan_draft?.crop_images || [];
+      if (crops.length) {
+        return crops.map(cp => renderCropBox(cp)).join('');
+      }
+      const pages = rawQ.source_pages?.page_images || rawQ.scan_draft?.round_context_pages || [];
+      if (pages.length) {
+        return pages.map(p => `<img class="img-frame" style="margin-bottom:8px;" src="${p}" />`).join('');
+      }
+      return `<div class="card">이미지가 없습니다.</div>`;
+    }
+
+    function startScanQuestion(qId) {
+      const rawQ = QMAP.get(qId);
+      if (!rawQ) return;
+      state.activeQuiz = {
+        mode: 'scan_single',
+        title: `${rawQ.id} (개별 문제)`,
+        units: [{ type: 'scan', passageId: null, qIds: [qId] }],
+        unitIdx: 0,
+        selections: {},
+        confidences: {},
+        submittedUnits: {},
+        startTime: Date.now()
+      };
+      writeLS(STORAGE_KEYS.session, state.activeQuiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function saveModeProgress(quiz) {
+      if (!quiz || !quiz.mode || !quiz.units?.length) return;
+      const prog = readLS(STORAGE_KEYS.progress, {});
+      prog[quiz.mode] = {
+        unitIdx: quiz.unitIdx,
+        total: quiz.units.length,
+        selections: quiz.selections || {},
+        confidences: quiz.confidences || {},
+        submittedUnits: quiz.submittedUnits || {},
+        updatedAt: Date.now()
+      };
+      writeLS(STORAGE_KEYS.progress, prog);
+    }
+
+    let pendingLaunch = null;
+    function openJumpModal() {
+      const quiz = state.activeQuiz;
+      if (!quiz || !quiz.units?.length) return;
+      const s = computeStats();
+      const roundsPresent = [...new Set(quiz.units.map(u => QMAP.get(u.qIds[0])?.round).filter(Boolean))].sort((a,b) => a - b);
+      let activeR = 0;
+
+      const el = document.createElement('div');
+      el.id = 'jumpModal';
+      el.className = 'modal-backdrop';
+      el.onclick = (e) => { if (e.target === el) el.remove(); };
+
+      function drawJump() {
+        const chips = [`<button class="tab-chip ${activeR===0?'active':''}" data-jr="0">전체</button>`]
+          .concat(roundsPresent.map(r => `<button class="tab-chip ${activeR===r?'active':''}" data-jr="${r}">R${String(r).padStart(2,'0')}</button>`)).join('');
+        const rows = quiz.units.map((u, idx) => {
+          const q = QMAP.get(u.qIds[0]);
+          if (!q) return null;
+          if (activeR && q.round !== activeR) return null;
+          const lat = s.latestByQ.get(q.id);
+          const isCur = idx === quiz.unitIdx;
+          const label = u.qIds.length > 1 ? `R${String(q.round).padStart(2,'0')} · ${q.number}~${QMAP.get(u.qIds[u.qIds.length-1])?.number}번` : `R${String(q.round).padStart(2,'0')} · ${q.number}번`;
+          return `
+            <div class="q-row" data-jidx="${idx}" style="padding:9px 11px; ${isCur ? 'border-color:var(--brand); background:var(--brand-soft);' : ''}">
+              <div class="q-row-top">
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <strong>${idx + 1}. ${label}</strong>
+                  ${isCur ? `<span class="pill blue">현재</span>` : ''}
+                </div>
+                ${lat ? `<span class="pill ${lat.correct ? 'ok' : 'bad'}">${lat.correct ? '정답' : '오답'}</span>` : ''}
+              </div>
+            </div>
+          `;
+        }).filter(Boolean).join('');
+
+        el.innerHTML = `
+          <div class="modal-card" style="max-height:78vh; padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <strong style="font-size:15px;">문항 바로 이동 (${quiz.units.length}개)</strong>
+              <button class="btn small" id="jumpCloseBtn">닫기</button>
+            </div>
+            ${roundsPresent.length > 1 ? `<div class="tabs-row" style="margin:0;">${chips}</div>` : ''}
+            <div class="list" style="overflow-y:auto; max-height:54vh; gap:6px;">${rows}</div>
+          </div>
+        `;
+        el.querySelector('#jumpCloseBtn').onclick = () => el.remove();
+        el.querySelectorAll('[data-jr]').forEach(b => b.onclick = () => { activeR = Number(b.dataset.jr); drawJump(); });
+        el.querySelectorAll('[data-jidx]').forEach(r => r.onclick = () => {
+          quiz.unitIdx = Number(r.dataset.jidx);
+          quiz.startTime = Date.now();
+          writeLS(STORAGE_KEYS.session, quiz);
+          saveModeProgress(quiz);
+          el.remove();
+          window.scrollTo(0, 0);
+          render();
+        });
+      }
+      drawJump();
+      document.body.appendChild(el);
+    }
+
+    function showResumeModal(mode, title, units, savedProg) {
+      pendingLaunch = { mode, title, units, savedProg };
+      const el = document.createElement('div');
+      el.id = 'resumeModal';
+      el.className = 'modal-backdrop';
+      el.innerHTML = `
+        <div class="modal-card">
+          <div style="font-size:17px; font-weight:900;">이어서 풀까요?</div>
+          <div style="font-size:13.5px; color:var(--sub); line-height:1.5;">
+            <strong>${escapeHtml(title)}</strong><br/>
+            이전에 <strong>${savedProg.unitIdx + 1} / ${units.length}번째</strong>까지 풀던 기록이 있어요.
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+            <button class="btn primary" onclick="confirmLaunch(true)">풀던 문제로 돌아가기 (${savedProg.unitIdx + 1}번부터)</button>
+            <button class="btn" onclick="confirmLaunch(false)">처음부터 새로 풀기 (1번부터)</button>
+            <button class="btn small" style="border:none; color:var(--muted);" onclick="closeResumeModal()">취소</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(el);
+    }
+    function closeResumeModal() {
+      const m = document.getElementById('resumeModal');
+      if (m) m.remove();
+      pendingLaunch = null;
+    }
+    function confirmLaunch(resume) {
+      if (!pendingLaunch) return;
+      const { mode, title, units, savedProg } = pendingLaunch;
+      closeResumeModal();
+      state.activeQuiz = resume ? {
+        mode, title, units,
+        unitIdx: Math.min(savedProg.unitIdx, units.length - 1),
+        selections: savedProg.selections || {},
+        confidences: savedProg.confidences || {},
+        submittedUnits: savedProg.submittedUnits || {},
+        startTime: Date.now()
+      } : {
+        mode, title, units, unitIdx: 0,
+        selections: {}, confidences: {}, submittedUnits: {}, startTime: Date.now()
+      };
+      writeLS(STORAGE_KEYS.session, state.activeQuiz);
+      saveModeProgress(state.activeQuiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function launchUnits(mode, title, units) {
+      if (!units.length) return;
+      const prog = readLS(STORAGE_KEYS.progress, {});
+      const savedProg = prog[mode];
+      const sess = readLS(STORAGE_KEYS.session, null);
+      const bestSaved = (sess && sess.mode === mode && sess.unitIdx > 0)
+        ? sess
+        : (savedProg && savedProg.unitIdx > 0 ? savedProg : null);
+      if (bestSaved && units.length > 1) {
+        showResumeModal(mode, title, units, bestSaved);
+        return;
+      }
+      state.activeQuiz = {
+        mode, title, units, unitIdx: 0,
+        selections: {}, confidences: {}, submittedUnits: {}, startTime: Date.now()
+      };
+      writeLS(STORAGE_KEYS.session, state.activeQuiz);
+      saveModeProgress(state.activeQuiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function startRoundAll(roundNum) {
+      const list = QUESTIONS.filter(q => q.round === roundNum).sort((a, b) => a.number - b.number);
+      if (!list.length) return;
+      const seenGroup = new Set();
+      const units = [];
+      for (const rawQ of list) {
+        const q = getEffectiveQuestion(rawQ);
+        if (isQuizEligible(rawQ)) {
+          if (q.shared_passage_id && PASSAGES[q.shared_passage_id]?.text) {
+            if (seenGroup.has(q.shared_passage_id)) continue;
+            seenGroup.add(q.shared_passage_id);
+            const p = PASSAGES[q.shared_passage_id];
+            const members = p.question_ids.filter(mid => QMAP.get(mid) && isQuizEligible(QMAP.get(mid)));
+            if (members.length === p.question_ids.length) {
+              units.push({ type: 'group', passageId: q.shared_passage_id, qIds: members });
+              continue;
+            }
+          }
+          units.push({ type: 'single', passageId: null, qIds: [q.id] });
+        } else {
+          units.push({ type: 'scan', passageId: null, qIds: [q.id] });
+        }
+      }
+      launchUnits(`round_all_${roundNum}`, `ROUND ${String(roundNum).padStart(2,'0')} (${list.length}문항)`, units);
+    }
+
+    function saveQuickAnswer(qId, ansNum) {
+      const rawQ = QMAP.get(qId);
+      if (!rawQ) return;
+      const revs = getReviews();
+      const prev = revs[qId] || {};
+      revs[qId] = {
+        ...prev,
+        version_id: prev.version_id || rawQ.version_id,
+        answer: ansNum,
+        approved: true,
+        delivery: { ...rawQ.delivery, automatic_quiz_allowed: true },
+        revision_recheck: '직접 정답 등록 완료'
+      };
+      writeLS(STORAGE_KEYS.reviews, revs);
+      render();
+    }
+
+    function startQuiz(mode, title, qIds) {
+      const units = buildQuizUnits(qIds);
+      launchUnits(mode, title, units);
+    }
+
+    function resumeSession() {
+      const saved = readLS(STORAGE_KEYS.session, null);
+      if (!saved || !saved.units?.length) return;
+      saved.startTime = Date.now();
+      state.activeQuiz = saved;
+      render();
+    }
+
+    function exitQuiz() {
+      if (state.activeQuiz) {
+        writeLS(STORAGE_KEYS.session, state.activeQuiz);
+        saveModeProgress(state.activeQuiz);
+      }
+      state.activeQuiz = null;
+      render();
+    }
+
+    function selectChoice(qId, num) {
+      const quiz = state.activeQuiz;
+      if (!quiz || quiz.submittedUnits[quiz.unitIdx]) return;
+      quiz.selections[qId] = num;
+      writeLS(STORAGE_KEYS.session, quiz);
+      document.querySelectorAll(`[data-choice-q="${qId}"]`).forEach(el => {
+        el.classList.toggle('selected', Number(el.dataset.choiceNum) === num);
+      });
+      const subBtn = document.getElementById('quizSubmitBtn');
+      if (subBtn) {
+        const unit = quiz.units[quiz.unitIdx];
+        subBtn.disabled = !unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
+      }
+    }
+
+    function setConfidence(qId, conf) {
+      const quiz = state.activeQuiz;
+      if (!quiz || quiz.submittedUnits[quiz.unitIdx]) return;
+      quiz.confidences[qId] = conf;
+      writeLS(STORAGE_KEYS.session, quiz);
+      document.querySelectorAll(`[data-conf-q="${qId}"]`).forEach(el => {
+        el.classList.toggle('active', el.dataset.confVal === conf);
+      });
+    }
+
+    function toggleBookmark(qId) {
+      const bm = getBookmarks();
+      if (bm[qId]) delete bm[qId]; else bm[qId] = true;
+      writeLS(STORAGE_KEYS.bookmarks, bm);
+      render();
+    }
+
+    function submitCurrentUnit() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const unit = quiz.units[quiz.unitIdx];
+      if (!unit.qIds.every(id => Number.isInteger(quiz.selections[id]))) return;
+      const elapsed = Math.max(1, Math.round((Date.now() - (quiz.startTime || Date.now())) / 1000));
+      const attempts = getAttempts();
+      const nowIso = new Date().toISOString();
+
+      for (const qId of unit.qIds) {
+        const rawQ = QMAP.get(qId);
+        const q = getEffectiveQuestion(rawQ);
+        const a = getEffectiveAnswer(rawQ);
+        const canGrade = !!(a && a.grading_enabled && Number.isInteger(a.answer));
+        attempts.push({
+          question_id: q.id,
+          version_id: q.version_id,
+          selected_option: quiz.selections[qId],
+          correct: canGrade ? (quiz.selections[qId] === a.answer) : null,
+          ungraded: !canGrade,
+          elapsed_seconds: Math.round(elapsed / unit.qIds.length),
+          confidence: quiz.confidences[qId] || '확실',
+          answered_at: nowIso
+        });
+      }
+      writeLS(STORAGE_KEYS.attempts, attempts);
+      quiz.submittedUnits[quiz.unitIdx] = true;
+      writeLS(STORAGE_KEYS.session, quiz);
+      saveModeProgress(quiz);
+      render();
+    }
+
+    function moveUnit(delta) {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const next = quiz.unitIdx + delta;
+      if (next < 0 || next >= quiz.units.length) return;
+      quiz.unitIdx = next;
+      quiz.startTime = Date.now();
+      writeLS(STORAGE_KEYS.session, quiz);
+      saveModeProgress(quiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function startRandomQuiz() {
+      const pool = QUESTIONS.filter(isIndependentAllowed).map(q => q.id);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      startQuiz('random', '오늘의 랜덤 10문항', pool.slice(0, 10));
+    }
+
+    function startAdaptiveQuiz() {
+      const stats = computeStats();
+      const eligible = QUESTIONS.filter(isQuizEligible);
+      const scored = eligible.map(rawQ => {
+        const lat = stats.latestByQ.get(rawQ.id);
+        let p = 0;
+        if (!lat) p = 20;
+        else {
+          if (!lat.correct) p += 100;
+          if (lat.confidence === '찍음') p += 60;
+          else if (lat.confidence === '애매') p += 35;
+          p += Math.min(30, (Date.now() - Date.parse(lat.answered_at || 0)) / 86400000);
+        }
+        return { id: rawQ.id, p };
+      }).sort((a, b) => b.p - a.p);
+      startQuiz('adaptive', '취약·적응형 복습 10문항', scored.slice(0, 10).map(x => x.id));
+    }
+
+    function startTypeQuiz(t) {
+      const list = QUESTIONS.filter(rawQ => {
+        const q = getEffectiveQuestion(rawQ);
+        return (TYPE_LABELS[q.type] ? q.type : 'unclassified') === t;
+      });
+      if (!list.length) return;
+      const seenGroup = new Set();
+      const units = [];
+      for (const rawQ of list) {
+        const q = getEffectiveQuestion(rawQ);
+        if (isQuizEligible(rawQ)) {
+          if (q.shared_passage_id && PASSAGES[q.shared_passage_id]?.text) {
+            if (seenGroup.has(q.shared_passage_id)) continue;
+            seenGroup.add(q.shared_passage_id);
+            const p = PASSAGES[q.shared_passage_id];
+            const members = p.question_ids.filter(mid => QMAP.get(mid) && isQuizEligible(QMAP.get(mid)));
+            if (members.length === p.question_ids.length) {
+              units.push({ type: 'group', passageId: q.shared_passage_id, qIds: members });
+              continue;
+            }
+          }
+          units.push({ type: 'single', passageId: null, qIds: [q.id] });
+        } else {
+          units.push({ type: 'scan', passageId: null, qIds: [q.id] });
+        }
+      }
+      launchUnits(`type_all_${t}`, `전 회차 ${TYPE_LABELS[t]} 모아 풀기`, units);
+    }
+
+    function goTab(tab) {
+      state.activeQuiz = null;
+      state.tab = tab;
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function renderQuizView() {
+      const quiz = state.activeQuiz;
+      const unit = quiz.units[quiz.unitIdx];
+      const submitted = !!quiz.submittedUnits[quiz.unitIdx];
+      const bm = getBookmarks();
+      const allSelected = unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
+      const pct = Math.round(((quiz.unitIdx + 1) / quiz.units.length) * 100);
+
+      document.getElementById('topbarSub').textContent = `${quiz.title} · ${quiz.unitIdx + 1}/${quiz.units.length}`;
+      document.getElementById('topbarRight').innerHTML = `<button class="btn small" onclick="exitQuiz()">나가기</button>`;
+
+      let passageHtml = '';
+      if (unit.passageId && PASSAGES[unit.passageId]) {
+        const p = PASSAGES[unit.passageId];
+        let pText = escapeHtml(cleanFlowText(p.text || ''));
+        (p.underlined_targets || []).forEach(ut => {
+          const safeU = escapeHtml(cleanFlowText(ut.text));
+          if (pText.includes(safeU)) pText = pText.replace(safeU, `<span class="underline-hl">${safeU}</span>`);
+        });
+        passageHtml = `
+          <div class="card">
+            <div class="sec-head" style="margin-bottom:8px;">
+              <span class="sec-title">공유 지문 (${unit.qIds.length}문항)</span>
+              <span class="pill blue">${p.id}</span>
+            </div>
+            <div class="passage-box">${pText}</div>
+          </div>
+        `;
+      }
+
+      const questionsHtml = unit.qIds.map(qId => {
+        const rawQ = QMAP.get(qId);
+        const q = getEffectiveQuestion(rawQ);
+        const a = getEffectiveAnswer(rawQ);
+        const sel = quiz.selections[qId];
+        const conf = quiz.confidences[qId] || '확실';
+        const isRev = (q.version_id || '').includes('-REV');
+        const isBM = !!bm[q.id];
+        const isScan = q.render_mode === 'scan_reference' || (!q.stem_text && !(q.choices && q.choices.length) && !(q.marked_spans && q.marked_spans.length));
+
+        let bodyHtml = '';
+        if (isScan) {
+          if (q.instruction) bodyHtml += `<div class="q-banner"><span class="q-banner-badge">Q</span><span>${escapeHtml(q.instruction)}</span></div>`;
+          bodyHtml += renderScanMedia(rawQ);
+          const optCount = q.option_count || 4;
+          const cols = optCount > 5 ? 5 : optCount;
+          const circ = n => n <= 20 ? String.fromCharCode(0x245F + n) : String(n);
+          bodyHtml += `<div style="display:grid; grid-template-columns:repeat(${cols}, 1fr); gap:6px; margin-top:10px;">` +
+            Array.from({ length: optCount }, (_, i) => i + 1).map(n => {
+              let cls = 'choice-btn';
+              if (submitted && a?.grading_enabled && Number.isInteger(a.answer)) {
+                if (n === a.answer) cls += ' correct';
+                else if (n === sel) cls += ' wrong';
+              } else if (n === sel) cls += ' selected';
+              return `<button class="${cls}" data-choice-q="${q.id}" data-choice-num="${n}" style="justify-content:center; padding:10px 4px; font-weight:800;" onclick="selectChoice('${q.id}', ${n})">${circ(n)}</button>`;
+            }).join('') + `</div>`;
+        } else {
+          const { body: stemBody, qText: splitQ } = splitStemAndQuestion(q.stem_text || '');
+          const bannerText = [q.instruction, splitQ].filter(Boolean).join(' · ');
+          if (bannerText) {
+            bodyHtml += `<div class="q-banner"><span class="q-banner-badge">Q</span><span>${escapeHtml(bannerText)}</span></div>`;
+          }
+
+          if (q.render_mode === 'inline_marked') {
+            bodyHtml += `<div class="stem-box">${renderInlineStem({ ...q, stem_text: stemBody || q.stem_text }, sel, a?.answer, submitted)}</div>`;
+            bodyHtml += `<div class="list" style="margin-top:11px;">` + (q.marked_spans || []).map(sp => {
+              let cls = 'choice-btn';
+              if (submitted) {
+                if (sp.number === a.answer) cls += ' correct';
+                else if (sp.number === sel) cls += ' wrong';
+              } else if (sp.number === sel) cls += ' selected';
+              return `<button class="${cls}" data-choice-q="${q.id}" data-choice-num="${sp.number}" onclick="selectChoice('${q.id}', ${sp.number})">
+                <span class="choice-num">${['①','②','③','④','⑤'][sp.number-1] || sp.number}</span>
+                <span>${escapeHtml(sp.text)}</span>
+              </button>`;
+            }).join('') + `</div>`;
+          } else {
+            if (stemBody) bodyHtml += `<div class="stem-box">${applyUnderline(stemBody, q.underlined_target)}</div>`;
+            bodyHtml += `<div class="list" style="margin-top:11px;">` + (q.choices || []).map(ch => {
+              let cls = 'choice-btn';
+              if (submitted) {
+                if (ch.number === a.answer) cls += ' correct';
+                else if (ch.number === sel) cls += ' wrong';
+              } else if (ch.number === sel) cls += ' selected';
+              return `<button class="${cls}" data-choice-q="${q.id}" data-choice-num="${ch.number}" onclick="selectChoice('${q.id}', ${ch.number})">
+                <span class="choice-num">${['①','②','③','④','⑤'][ch.number-1] || ch.number}</span>
+                <span>${escapeHtml(ch.text)}</span>
+              </button>`;
+            }).join('') + `</div>`;
+          }
+        }
+
+        let resultHtml = '';
+        if (submitted) {
+          if (a && Number.isInteger(a.answer) && (a.grading_enabled || isQuizEligible(rawQ))) {
+            const ok = sel === a.answer;
+            const oa = a.option_analysis;
+            const analysisRows = (oa && typeof oa === 'object')
+              ? Object.entries(oa).map(([k, v]) => `<div><strong>${k}번:</strong> ${escapeHtml(v)}</div>`).join('')
+              : (q.explanation ? `<div style="font-size:13px; color:var(--text); line-height:1.65; white-space:pre-line;">${escapeHtml(q.explanation)}</div>` : `<div style="color:var(--muted);">선택지별 상세 해설 미제공</div>`);
+            resultHtml = `
+              <div class="result-banner ${ok ? 'ok' : 'bad'}">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+                  <strong style="color:${ok?'var(--ok)':'var(--bad)'}; font-size:14px;">${ok ? '✓ 정답이에요!' : `✕ 아쉽네요 (선택 ${sel}번 · 정답 ${a.answer}번)`}</strong>
+                  <div style="display:flex; gap:4px; align-items:center;">
+                    ${a.ambiguous ? `<span class="pill warn">* 모호 문항</span>` : ''}
+                    <span class="pill">${escapeHtml(a.answer_source || '자체 풀이 정답표')}</span>
+                  </div>
+                </div>
+                ${a.revision_recheck ? `<div style="font-size:12px; color:var(--warn); font-weight:700;">수정본: ${escapeHtml(a.revision_recheck)}</div>` : ''}
+                ${analysisRows}
+              </div>
+            `;
+          } else {
+            const optCount = q.option_count || 4;
+            resultHtml = `
+              <div class="result-banner" style="background:var(--warn-soft); border:1px solid #FDE68A;">
+                <div style="font-weight:800; color:var(--warn);">선택 ${sel}번 저장됨 (정답 미등록 문항)</div>
+                <div style="font-size:12px; color:var(--sub);">답지를 알고 계시면 아래에서 정답 번호를 바로 등록할 수 있어요:</div>
+                <div style="display:flex; gap:6px; margin-top:4px;">
+                  ${Array.from({length: optCount}, (_, i) => i + 1).map(n => `<button class="btn small" style="flex:1;" onclick="saveQuickAnswer('${q.id}', ${n})">${n}번</button>`).join('')}
+                </div>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="card">
+            <div class="q-row-top" style="margin-bottom:9px;">
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <span class="pill blue">R${String(q.round).padStart(2,'0')} · ${q.number}번</span>
+                <span class="pill">${TYPE_LABELS[q.type] || (isScan ? '스캔 문제' : '미분류')}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span>
+                ${isRev ? `<span class="pill warn">대체·수정문항</span>` : ''}
+              </div>
+              <button class="btn small" onclick="toggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
+            </div>
+            ${bodyHtml}
+            ${!submitted ? `
+              <div class="conf-row">
+                ${['확실','애매','찍음'].map(c => `<button class="conf-btn ${conf === c ? 'active' : ''}" data-conf-q="${q.id}" data-conf-val="${c}" onclick="setConfidence('${q.id}', '${c}')">${c}</button>`).join('')}
+              </div>
+            ` : ''}
+            ${resultHtml}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').innerHTML = `
+        <div class="quiz-progress">
+          <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+          <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="openJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
+        </div>
+        ${passageHtml}
+        ${questionsHtml}
+        <div style="display:flex; gap:8px;">
+          <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="moveUnit(-1)">◀ 이전</button>
+          ${!submitted
+            ? `<button id="quizSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
+            : `<span class="btn ok" style="flex:1; pointer-events:none;">채점 완료</span>`
+          }
+          ${quiz.unitIdx < quiz.units.length - 1
+            ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
+            : `<button class="btn ok" onclick="exitQuiz()">완료 🎉</button>`
+          }
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const s = computeStats();
+      const saved = readLS(STORAGE_KEYS.session, null);
+      document.getElementById('topbarSub').textContent = `570문항 · 풀이 가능 ${s.eligible} · 스캔 ${s.pending}`;
+      document.getElementById('topbarRight').innerHTML = '';
+
+      const typeTiles = ['vocabulary', 'grammar', 'logic', 'reading'].map(t => {
+        const info = s.byType[t];
+        const acc = info.solved > 0 ? Math.round((info.correct / info.solved) * 100) + '%' : '—';
+        const pct = info.total ? Math.round((info.solved / info.total) * 100) : 0;
+        return `
+          <div class="type-tile" onclick="startTypeQuiz('${t}')">
+            <div class="type-top">
+              <span class="type-name">${TYPE_LABELS[t]}</span>
+              <span class="type-cnt">${info.total}문항</span>
+            </div>
+            <div class="type-bar"><div style="width:${pct}%"></div></div>
+            <div class="type-foot">
+              <span>풀이 ${info.solved}/${info.total}</span>
+              <span>정답률 ${acc}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const roundTiles = (MANIFEST?.rounds || []).map(r => {
+        const rQs = QUESTIONS.filter(q => q.round === r.round);
+        const rElig = rQs.filter(isQuizEligible).length;
+        return `
+          <div class="round-tile" onclick="state.roundNum=${r.round}; goTab('rounds');">
+            <div class="round-name">R${String(r.round).padStart(2,'0')}</div>
+            <div class="round-info">전체 ${rQs.length} · 퀴즈 ${rElig}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').innerHTML = `
+        <section class="hero">
+          <div class="hero-top">
+            <div>
+              <div class="hero-kicker">D-10 PERSONAL TRAINING</div>
+              <div class="hero-title">오늘 바로 10문제만 풀어볼까요?</div>
+            </div>
+            <div class="hero-acc">
+              <div class="hero-acc-num">${s.accuracy !== null ? s.accuracy + '%' : '—'}</div>
+              <div class="hero-acc-lbl">정답률 (${s.solvedCount}/${s.eligible})</div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="hero-btn white" onclick="startAdaptiveQuiz()">🎯 취약·적응형 복습</button>
+            <button class="hero-btn glass" onclick="startRandomQuiz()">⚡ 랜덤 10문항</button>
+          </div>
+          <div class="hero-meta">
+            <span>총 ${s.total}문항 (본시험 ${s.exam} · 자습 ${s.bonus})</span>
+            <span>검수 대기 ${s.pending}문항</span>
+          </div>
+        </section>
+
+        ${saved && saved.units?.length ? `
+          <section class="card" style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <div style="font-size:13.5px; font-weight:800;">풀던 문제가 남아 있어요</div>
+              <div style="font-size:12px; color:var(--sub);">${escapeHtml(saved.title)} (${saved.unitIdx + 1}/${saved.units.length})</div>
+            </div>
+            <button class="btn primary small" onclick="resumeSession()">이어 풀기 ▶</button>
+          </section>
+        ` : ''}
+
+        <section class="card">
+          <div class="sec-head">
+            <span class="sec-title">유형별 모아 풀기</span>
+            <span class="sec-sub">전 회차 570문항 · 이어 풀기 지원</span>
+          </div>
+          <div class="type-grid">${typeTiles}</div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <span class="sec-title">회차별 전체 보기 (ROUND 01~12)</span>
+            <span class="sec-sub">빠진 문항 없이 570슬롯 전체</span>
+          </div>
+          <div class="round-grid">${roundTiles}</div>
+        </section>
+      `;
+    }
+
+    function renderRounds() {
+      const s = computeStats();
+      document.getElementById('topbarSub').textContent = `ROUND ${String(state.roundNum).padStart(2,'0')} · 전체 문항`;
+      document.getElementById('topbarRight').innerHTML = '';
+
+      const roundTabs = Array.from({ length: 12 }, (_, i) => i + 1).map(n =>
+        `<button class="tab-chip ${state.roundNum === n ? 'active' : ''}" onclick="state.roundNum=${n}; render();">R${String(n).padStart(2,'0')}</button>`
+      ).join('');
+
+      const list = QUESTIONS.filter(q => q.round === state.roundNum).sort((a, b) => a.number - b.number);
+      const eligibleIds = list.filter(isQuizEligible).map(q => q.id);
+
+      const rowsHtml = list.map(rawQ => {
+        const q = getEffectiveQuestion(rawQ);
+        const a = getEffectiveAnswer(rawQ);
+        const elig = isQuizEligible(rawQ);
+        const lat = s.latestByQ.get(q.id);
+        const isRev = (q.version_id || '').includes('-REV');
+        const hasCrop = !!(rawQ.scan_draft?.crop_images?.length);
+        return `
+          <div class="q-row" onclick="${elig ? `startQuiz('round_${state.roundNum}', 'ROUND ${String(state.roundNum).padStart(2,'0')}', ['${q.id}'])` : `startScanQuestion('${q.id}')`}">
+            <div class="q-row-top">
+              <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                <strong>${q.number}번</strong>
+                <span class="pill ok">자동 채점</span>
+                ${a?.ambiguous ? `<span class="pill warn">* 모호</span>` : ''}
+                ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}</span>` : ''}
+                ${isRev ? `<span class="pill warn">대체·수정문항</span>` : ''}
+                ${q.shared_passage_id ? `<span class="pill blue">지문 그룹</span>` : ''}
+              </div>
+              ${lat ? `<span class="pill ${lat.correct ? 'ok' : 'bad'}">${lat.correct ? '정답' : '오답'}</span>` : ''}
+            </div>
+            <div style="font-size:12.5px; color:var(--sub);">${elig ? escapeHtml((q.stem_text || '').slice(0, 72)) + '...' : (hasCrop ? '탭하면 잘린 문제 이미지 + 정답 버튼으로 바로 채점해요' : '탭하면 원문 페이지 + 정답 버튼으로 바로 채점해요')}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('app').innerHTML = `
+        <div class="tabs-row">${roundTabs}</div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="font-size:13px; font-weight:800; color:var(--sub);">ROUND ${String(state.roundNum).padStart(2,'0')} · 총 ${list.length}문항</span>
+          <button class="btn primary small" ${!list.length ? 'disabled' : ''} onclick="startRoundAll(${state.roundNum})">
+            이 회차 ${list.length}문항 순서대로 ▶
+          </button>
+        </div>
+        <div class="list">${rowsHtml || '<div class="card">문항이 없습니다.</div>'}</div>
+      `;
+    }
+
+    function exportBackup() {
+      const payload = { exported_at: new Date().toISOString(), attempts: getAttempts(), bookmarks: getBookmarks(), reviews: getReviews() };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `d10_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed.attempts)) writeLS(STORAGE_KEYS.attempts, parsed.attempts);
+          if (parsed.bookmarks) writeLS(STORAGE_KEYS.bookmarks, parsed.bookmarks);
+          if (parsed.reviews) writeLS(STORAGE_KEYS.reviews, parsed.reviews);
+          render();
+        } catch {}
+      };
+      reader.readAsText(file);
+    }
+
+    function renderNotes() {
+      const attempts = getAttempts().slice().reverse();
+      const bm = getBookmarks();
+      const stats = computeStats();
+      document.getElementById('topbarSub').textContent = '오답노트 · 북마크 · 학습 기록';
+      document.getElementById('topbarRight').innerHTML = '';
+
+      const wrongIds = [...stats.latestByQ.values()].filter(a => !a.correct).map(a => a.question_id);
+      const bmIds = Object.keys(bm).filter(id => QMAP.get(id) && isQuizEligible(QMAP.get(id)));
+
+      let body = '';
+      if (state.notesTab === 'wrong') {
+        body = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800;">오답 ${wrongIds.length}문항</span>
+            <button class="btn primary small" ${!wrongIds.length ? 'disabled' : ''} onclick="startQuiz('wrong', '오답 다시 풀기', ${JSON.stringify(wrongIds).replace(/"/g,"'")})">오답 전체 풀기 ▶</button>
+          </div>
+          <div class="list">${wrongIds.map(id => {
+            const q = getEffectiveQuestion(QMAP.get(id));
+            const lat = stats.latestByQ.get(id);
+            return `<div class="q-row" onclick="startQuiz('wrong_one', '오답 복습', ['${id}'])">
+              <div class="q-row-top"><strong>${q.id}</strong><span class="pill bad">선택 ${lat.selected_option}번 (${lat.confidence})</span></div>
+              <div style="font-size:12.5px; color:var(--sub);">${escapeHtml((q.stem_text||'').slice(0,75))}...</div>
+            </div>`;
+          }).join('') || '<div class="card">아직 오답이 없어요!</div>'}</div>
+        `;
+      } else if (state.notesTab === 'bookmarks') {
+        body = `
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:13px; font-weight:800;">북마크 ${bmIds.length}문항</span>
+            <button class="btn primary small" ${!bmIds.length ? 'disabled' : ''} onclick="startQuiz('bm', '북마크 복습', ${JSON.stringify(bmIds).replace(/"/g,"'")})">북마크 풀기 ▶</button>
+          </div>
+          <div class="list">${bmIds.map(id => {
+            const q = getEffectiveQuestion(QMAP.get(id));
+            return `<div class="q-row" onclick="startQuiz('bm_one', '북마크 복습', ['${id}'])">
+              <div class="q-row-top"><strong>${q.id}</strong><span class="pill">${TYPE_LABELS[q.type] || '미분류'}</span></div>
+              <div style="font-size:12.5px; color:var(--sub);">${escapeHtml((q.stem_text||'').slice(0,75))}...</div>
+            </div>`;
+          }).join('') || '<div class="card">북마크한 문항이 없어요.</div>'}</div>
+        `;
+      } else {
+        body = `<div class="list">${attempts.slice(0, 40).map(at => `
+          <div class="q-row">
+            <div class="q-row-top">
+              <strong>${at.question_id} <span style="font-size:11px; color:var(--muted);">(${at.version_id})</span></strong>
+              <span class="pill ${at.correct ? 'ok' : 'bad'}">${at.correct ? '정답' : '오답'} · ${at.confidence}</span>
+            </div>
+            <div style="font-size:11.5px; color:var(--muted);">선택 ${at.selected_option}번 · ${at.elapsed_seconds}초 · ${at.answered_at.slice(0,16).replace('T',' ')}</div>
+          </div>`).join('') || '<div class="card">풀이 기록이 없어요.</div>'}</div>`;
+      }
+
+      document.getElementById('app').innerHTML = `
+        <div class="tabs-row">
+          <button class="tab-chip ${state.notesTab==='wrong'?'active':''}" onclick="state.notesTab='wrong'; render();">오답노트</button>
+          <button class="tab-chip ${state.notesTab==='bookmarks'?'active':''}" onclick="state.notesTab='bookmarks'; render();">북마크</button>
+          <button class="tab-chip ${state.notesTab==='history'?'active':''}" onclick="state.notesTab='history'; render();">풀이 이력</button>
+        </div>
+        ${body}
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:8px;"><span class="sec-title">기록 백업 / 복원</span></div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn small" onclick="exportBackup()">⬇️ JSON 백업</button>
+            <label class="btn small" style="cursor:pointer;">⬆️ JSON 복원<input type="file" accept="application/json" style="display:none;" onchange="importBackup(event)" /></label>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveAdminReview(qId, approve) {
+      const rawQ = QMAP.get(qId);
+      if (!rawQ) return;
+      const revs = getReviews();
+      const stem = document.getElementById('admStem').value;
+      const inst = document.getElementById('admInst').value.trim() || null;
+      const ul = document.getElementById('admUl').value.trim() || null;
+      const type = document.getElementById('admType').value;
+      const ans = parseInt(document.getElementById('admAns').value, 10);
+      const choices = document.getElementById('admChoices').value.split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ number: i + 1, text: t }));
+      const newVer = rawQ.version_id.replace(/-REV\d+$/, '') + '-REV2';
+
+      revs[qId] = {
+        version_id: newVer, stem_text: stem, instruction: inst, underlined_target: ul,
+        type: type === 'unclassified' ? null : type, render_mode: 'multiple_choice',
+        choices, option_count: choices.length, answer: Number.isInteger(ans) ? ans : null,
+        approved: !!approve,
+        delivery: { ...rawQ.delivery, automatic_quiz_allowed: !!approve, random_independent_allowed: !!approve && !rawQ.shared_passage_id },
+        revision_recheck: approve ? '검수 승인 완료' : '초안 저장'
+      };
+      writeLS(STORAGE_KEYS.reviews, revs);
+      state.adminSelectedId = null;
+      render();
+    }
+
+    function renderAdmin() {
+      document.getElementById('topbarSub').textContent = '원문 확인 · 미검수 504문항 검수';
+      document.getElementById('topbarRight').innerHTML = '';
+
+      if (state.adminSelectedId && QMAP.get(state.adminSelectedId)) {
+        const rawQ = QMAP.get(state.adminSelectedId);
+        const q = getEffectiveQuestion(rawQ);
+        const a = getEffectiveAnswer(rawQ);
+        const pages = rawQ.source_pages?.page_images || rawQ.scan_draft?.round_context_pages || [];
+        const choicesText = (q.choices || []).map(c => c.text).join('\n');
+
+        document.getElementById('app').innerHTML = `
+          <div class="card">
+            <div class="q-row-top">
+              <strong>${q.id} (${q.version_id})</strong>
+              <button class="btn small" onclick="state.adminSelectedId=null; render();">← 목록</button>
+            </div>
+          </div>
+          <div class="card"><div class="sec-head"><span class="sec-title">문제 이미지</span></div>${renderScanMedia(rawQ)}</div>
+          <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+            <div>
+              <label style="font-size:12px; font-weight:700;">유형</label>
+              <select id="admType" class="select">${['vocabulary','grammar','logic','reading','unclassified'].map(t => `<option value="${t}" ${(q.type||'unclassified')===t?'selected':''}>${TYPE_LABELS[t]}</option>`).join('')}</select>
+            </div>
+            <div><label style="font-size:12px; font-weight:700;">지시문</label><input id="admInst" class="input" value="${escapeHtml(q.instruction || '')}" /></div>
+            <div><label style="font-size:12px; font-weight:700;">본문/발문</label><textarea id="admStem" class="textarea">${escapeHtml(q.stem_text || rawQ.scan_draft?.ocr_text || '')}</textarea></div>
+            <div><label style="font-size:12px; font-weight:700;">밑줄 구절</label><input id="admUl" class="input" value="${escapeHtml(q.underlined_target || '')}" /></div>
+            <div><label style="font-size:12px; font-weight:700;">선택지 (한 줄에 하나씩)</label><textarea id="admChoices" class="textarea">${escapeHtml(choicesText)}</textarea></div>
+            <div><label style="font-size:12px; font-weight:700;">정답 번호 (1~5)</label><input id="admAns" class="input" type="number" min="1" max="5" value="${a?.answer || ''}" /></div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn" style="flex:1;" onclick="saveAdminReview('${q.id}', false)">초안 저장</button>
+              <button class="btn primary" style="flex:1;" onclick="saveAdminReview('${q.id}', true)">승인 후 퀴즈 추가</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = QUESTIONS.filter(rawQ => {
+        const elig = isQuizEligible(rawQ);
+        if (state.adminFilter === 'pending' && elig) return false;
+        if (state.adminFilter === 'eligible' && !elig) return false;
+        if (state.adminRound !== 'all' && String(rawQ.round) !== state.adminRound) return false;
+        if (state.adminQuery) {
+          const qs = state.adminQuery.toLowerCase();
+          if (!rawQ.id.toLowerCase().includes(qs) && !(rawQ.stem_text || '').toLowerCase().includes(qs)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('app').innerHTML = `
+        <div class="tabs-row">
+          <button class="tab-chip ${state.adminFilter==='pending'?'active':''}" onclick="state.adminFilter='pending'; render();">미검수 (스캔)</button>
+          <button class="tab-chip ${state.adminFilter==='eligible'?'active':''}" onclick="state.adminFilter='eligible'; render();">출제 가능</button>
+          <button class="tab-chip ${state.adminFilter==='all'?'active':''}" onclick="state.adminFilter='all'; render();">전체</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input class="input" placeholder="문항 ID 또는 텍스트 검색..." value="${escapeHtml(state.adminQuery)}" oninput="state.adminQuery=this.value; render();" />
+          <select class="select" style="width:110px;" onchange="state.adminRound=this.value; render();">
+            <option value="all">전체</option>
+            ${Array.from({length:12},(_,i)=>i+1).map(n => `<option value="${n}" ${state.adminRound===String(n)?'selected':''}>R${String(n).padStart(2,'0')}</option>`).join('')}
+          </select>
+        </div>
+        <div style="font-size:12px; color:var(--muted);">검색 결과 ${filtered.length}문항 (상위 50개 표시)</div>
+        <div class="list">${filtered.slice(0, 50).map(rawQ => {
+          const elig = isQuizEligible(rawQ);
+          return `<div class="q-row" onclick="state.adminSelectedId='${rawQ.id}'; render();">
+            <div class="q-row-top"><strong>${rawQ.id}</strong><span class="pill ${elig?'ok':'warn'}">${elig?'출제 가능':'스캔 원문'}</span></div>
+            <div style="font-size:12px; color:var(--sub);">${escapeHtml((rawQ.stem_text || rawQ.scan_draft?.ocr_text || '원문 페이지 확인').slice(0, 72))}</div>
+          </div>`;
+        }).join('')}</div>
+      `;
+    }
+
+    function render() {
+      if (state.activeQuiz) { renderQuizView(); return; }
+      if (state.tab === 'dashboard') renderDashboard();
+      else if (state.tab === 'rounds') renderRounds();
+      else if (state.tab === 'notes') renderNotes();
+      else if (state.tab === 'admin') renderAdmin();
+    }
+
+    function boot() {
+      const bank = window.D10_BANK;
+      if (!bank) throw new Error('bank.js 로드 실패');
+      MANIFEST = bank.manifest;
+      PASSAGES = bank.passages || {};
+      QUESTIONS = bank.questions || [];
+      ATLAS = bank.atlas || {};
+      QMAP = new Map(QUESTIONS.map(q => [q.id, q]));
+      ANSWERS = new Map((bank.answers || []).map(a => [a.id, a]));
+      render();
+    }
+
+    try { boot(); } catch (e) {
+      document.getElementById('app').innerHTML = `<div class="card" style="color:var(--bad);">오류: ${escapeHtml(String(e && e.stack || e))}</div>`;
+    }
+  </script>
+</body>
+</html>
