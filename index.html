@@ -1714,7 +1714,9 @@
           <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="moveUnit(-1)">◀ 이전</button>
           ${!submitted
             ? `<button id="quizSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
-            : `<span class="btn ok" style="flex:1; pointer-events:none;">채점 완료</span>`
+            : quiz.unitIdx < quiz.units.length - 1
+              ? `<button class="btn ok" style="flex:1;" onclick="moveUnit(1)">채점 완료 · 다음 ▶</button>`
+              : `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">채점 완료 🎉</button>`
           }
           ${quiz.unitIdx < quiz.units.length - 1
             ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
@@ -2558,7 +2560,9 @@
           <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="hufsMoveUnit(-1)">◀ 이전</button>
           ${!submitted
             ? `<button id="hufsSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="hufsSubmitCurrent()">정답 확인</button>`
-            : `<span class="btn ok" style="flex:1; pointer-events:none;">채점 완료</span>`
+            : quiz.unitIdx < quiz.units.length - 1
+              ? `<button class="btn ok" style="flex:1;" onclick="hufsMoveUnit(1)">채점 완료 · 다음 ▶</button>`
+              : `<button class="btn ok" style="flex:1;" onclick="hufsExitQuiz()">채점 완료 🎉</button>`
           }
           ${quiz.unitIdx < quiz.units.length - 1
             ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="hufsMoveUnit(1)">다음 ▶</button>`
