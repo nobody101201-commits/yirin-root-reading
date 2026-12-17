@@ -617,6 +617,77 @@
       .q-split.q-split-hufs .hufs-split-narrow { display: none; }
     }
 
+    /* 📊 최종 채점지 & 통계표 */
+    .report-view .hero-title { white-space: normal; font-size: 15.5px; line-height: 1.35; }
+    .rep-hero-date { font-size: 11px; color: #BFDBFE; font-weight: 700; margin-top: 3px; }
+    .rep-mini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .rep-mini-cell {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 7px 3px;
+      text-align: center;
+    }
+    .rep-mini-cell b { display: block; font-size: 16px; font-weight: 900; line-height: 1.25; font-variant-numeric: tabular-nums; color: #fff; }
+    .rep-mini-cell span { font-size: 10px; font-weight: 700; color: #DBEAFE; }
+    .rep-mini-cell.ok b { color: #A7F3D0; }
+    .rep-mini-cell.bad b { color: #FECDD3; }
+    .rep-mini-cell.mute b { color: #E2E8F0; }
+
+    .rep-type-row {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr) 92px;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 0;
+      border-top: 1px solid var(--border);
+    }
+    .rep-type-row:first-child { border-top: none; padding-top: 0; }
+    .rep-type-name { font-size: 12.5px; font-weight: 800; }
+    .rep-type-score { font-size: 11.5px; font-weight: 800; color: var(--sub); text-align: right; font-variant-numeric: tabular-nums; }
+
+    .rep-table { display: flex; flex-direction: column; }
+    .rep-thead, .rep-row {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 40px 40px 30px;
+      align-items: center;
+      gap: 6px;
+    }
+    .rep-table.has-sub .rep-thead,
+    .rep-table.has-sub .rep-row { grid-template-columns: 54px minmax(0, 1fr) 40px 40px 30px; }
+    .rep-thead {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--muted);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .rep-thead span { text-align: center; }
+    .rep-thead span:nth-child(2) { text-align: left; }
+    .rep-row { padding: 8px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+    .rep-row:active { background: var(--soft); }
+    .rep-row:last-child { border-bottom: none; }
+    .rep-q { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+    .rep-q b { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .rep-q i { font-style: normal; font-size: 9.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .rep-ty { font-size: 11.5px; font-weight: 700; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rep-sel, .rep-ans { font-size: 13px; text-align: center; font-weight: 700; }
+    .rep-sel.none { color: var(--muted); font-weight: 600; }
+    .rep-ans { color: var(--ok); font-weight: 900; }
+    .rep-res { font-size: 13px; text-align: center; line-height: 1; }
+    .rep-note {
+      grid-column: 1 / -1;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--warn);
+      background: var(--warn-soft);
+      border-radius: 7px;
+      padding: 3px 8px;
+      margin-top: 3px;
+    }
+    .rep-legend { font-size: 10.5px; color: var(--muted); line-height: 1.6; margin-top: 9px; }
+    .rep-actions { display: flex; flex-direction: column; gap: 8px; }
+
     /* Dark Mode */
     html.dark {
       --bg: #0B1120;
@@ -771,7 +842,8 @@
       hufsNotesTab: 'wrong',
       hufsAdminId: null,
       hufsAdminFilter: 'unresolved',
-      hufsAdminQuery: ''
+      hufsAdminQuery: '',
+      report: null
     };
 
     // 같은 지문 안에서 선택지를 다시 고를 때 지문 스크롤 위치를 유지한다
@@ -966,7 +1038,8 @@
       const rQs = QUESTIONS.filter(q => q.round === roundNum).sort((a, b) => a.number - b.number);
       if (!rQs.length) return;
       const allIds = rQs.map(q => q.id);
-      const units = buildQuizUnits(allIds);
+      let units = buildQuizUnits(allIds);
+      if (!units.some(u => u.qIds.includes(qId))) units = buildUnitsAll(allIds);
       const targetIdx = Math.max(0, units.findIndex(u => u.qIds.includes(qId)));
       const modeKey = `round_${roundNum}`;
       const title = `ROUND ${String(roundNum).padStart(2,'0')}`;
@@ -1489,9 +1562,17 @@
     }
 
     function exitQuiz() {
-      if (state.activeQuiz) {
-        writeLS(STORAGE_KEYS.session, state.activeQuiz);
-        saveModeProgress(state.activeQuiz);
+      const quiz = state.activeQuiz;
+      if (quiz && quiz.fromReport) {
+        state.activeQuiz = null;
+        state.report = quiz.reportReturn || null;
+        window.scrollTo(0, 0);
+        render();
+        return;
+      }
+      if (quiz) {
+        writeLS(STORAGE_KEYS.session, quiz);
+        saveModeProgress(quiz);
       }
       state.activeQuiz = null;
       render();
@@ -1646,6 +1727,7 @@
 
     function goTab(tab) {
       state.activeQuiz = null;
+      state.report = null;
       state.tab = tab;
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
       window.scrollTo(0, 0);
@@ -1692,11 +1774,15 @@
           ? `<button class="btn primary js-submit-btn" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
           : quiz.unitIdx < quiz.units.length - 1
             ? `<button class="btn ok" style="flex:1;" onclick="moveUnit(1)">채점 완료 · 다음 ▶</button>`
-            : `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">채점 완료 🎉</button>`
+            : quiz.fromReport
+              ? `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">← 채점지로</button>`
+              : `<button class="btn ok" style="flex:1;" onclick="finishQuiz()">채점 완료 🎉</button>`
         }
         ${quiz.unitIdx < quiz.units.length - 1
           ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
-          : `<button class="btn ok" onclick="exitQuiz()">완료 🎉</button>`
+          : quiz.fromReport
+            ? ''
+            : `<button class="btn" onclick="exitQuiz()">📋 목록으로</button>`
         }
       `;
 
@@ -1828,6 +1914,7 @@
         <div class="quiz-progress">
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
           <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="openJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
+          ${quizReportBtn(quiz)}
         </div>
         <div class="quiz-split${passageHtml ? ' has-passage' : ''}">
           ${passageHtml ? `<div class="quiz-col quiz-col-passage">${passageHtml}</div>` : ''}
@@ -1920,6 +2007,31 @@
           </section>
         ` : ''}
 
+        ${(() => {
+          const recs = savedReports('d10').slice(0, 3);
+          if (!recs.length) return '';
+          return `
+            <section class="card">
+              <div class="sec-head">
+                <span class="sec-title">📊 최근 채점지</span>
+                <span class="sec-sub">탭해서 다시 보기</span>
+              </div>
+              <div class="list">${recs.map(r => {
+                const acc = reportRecordAccuracy(r);
+                return `
+                  <div class="q-row" onclick="openSavedReport('d10', '${r.id}')">
+                    <div class="q-row-top">
+                      <strong style="font-size:12.5px;">${escapeHtml(r.t)}</strong>
+                      <span class="pill ${acc === null ? '' : 'blue'}">${acc === null ? '채점 전' : acc + '%'}</span>
+                    </div>
+                    <div style="font-size:11px; color:var(--muted);">${repStamp(r.at)}</div>
+                  </div>
+                `;
+              }).join('')}</div>
+            </section>
+          `;
+        })()}
+
         <section class="card">
           <div class="sec-head">
             <span class="sec-title">유형별 모아 풀기</span>
@@ -1979,9 +2091,12 @@
         <div class="tabs-row">${roundTabs}</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
           <span style="font-size:13px; font-weight:800; color:var(--sub);">ROUND ${String(state.roundNum).padStart(2,'0')} · 총 ${list.length}문항</span>
-          <button class="btn primary small" ${!list.length ? 'disabled' : ''} onclick="startRoundAll(${state.roundNum})">
-            이 회차 ${list.length}문항 순서대로 ▶
-          </button>
+          <div style="display:flex; align-items:center; gap:6px; flex:0 0 auto;">
+            <button class="btn small" ${list.some(q => s.latestByQ.has(q.id)) ? '' : 'disabled'} onclick="openRoundReport(${state.roundNum})">📊 채점지</button>
+            <button class="btn primary small" ${!list.length ? 'disabled' : ''} onclick="startRoundAll(${state.roundNum})">
+              이 회차 ${list.length}문항 순서대로 ▶
+            </button>
+          </div>
         </div>
         <div class="list">${rowsHtml || '<div class="card">문항이 없습니다.</div>'}</div>
       `;
@@ -2268,7 +2383,8 @@
 
     function switchBook(book) {
       if (state.book === book) return;
-      if (state.activeQuiz) {
+      state.report = null;
+      if (state.activeQuiz && !state.activeQuiz.fromReport) {
         const K = state.book === 'hufs' ? HUFS_KEYS : STORAGE_KEYS;
         writeLS(K.session, state.activeQuiz);
         if (state.book === 'hufs') hufsSaveProgress(state.activeQuiz);
@@ -2531,9 +2647,17 @@
     }
 
     function hufsExitQuiz() {
-      if (state.activeQuiz) {
-        writeLS(HUFS_KEYS.session, state.activeQuiz);
-        hufsSaveProgress(state.activeQuiz);
+      const quiz = state.activeQuiz;
+      if (quiz && quiz.fromReport) {
+        state.activeQuiz = null;
+        state.report = quiz.reportReturn || null;
+        window.scrollTo(0, 0);
+        render();
+        return;
+      }
+      if (quiz) {
+        writeLS(HUFS_KEYS.session, quiz);
+        hufsSaveProgress(quiz);
       }
       state.activeQuiz = null;
       render();
@@ -2648,11 +2772,15 @@
           ? `<button class="btn primary js-submit-btn" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="hufsSubmitCurrent()">정답 확인</button>`
           : quiz.unitIdx < quiz.units.length - 1
             ? `<button class="btn ok" style="flex:1;" onclick="hufsMoveUnit(1)">채점 완료 · 다음 ▶</button>`
-            : `<button class="btn ok" style="flex:1;" onclick="hufsExitQuiz()">채점 완료 🎉</button>`
+            : quiz.fromReport
+              ? `<button class="btn ok" style="flex:1;" onclick="hufsExitQuiz()">← 채점지로</button>`
+              : `<button class="btn ok" style="flex:1;" onclick="finishHufsQuiz()">채점 완료 🎉</button>`
         }
         ${quiz.unitIdx < quiz.units.length - 1
           ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="hufsMoveUnit(1)">다음 ▶</button>`
-          : `<button class="btn ok" onclick="hufsExitQuiz()">완료 🎉</button>`
+          : quiz.fromReport
+            ? ''
+            : `<button class="btn" onclick="hufsExitQuiz()">📋 목록으로</button>`
         }
       `;
       // 지문(왼쪽)‧문제(오른쪽) 2단이 켜지는 문항인지 — 켜지면 액션 버튼도 오른쪽 칼럼 선택지 밑으로 들어간다
@@ -2745,6 +2873,7 @@
         <div class="quiz-progress">
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
           <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="hufsOpenJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
+          ${quizReportBtn(quiz)}
         </div>
         ${body}
         <div class="quiz-actions qa-bottom">${actionsHtml}</div>
@@ -2828,6 +2957,31 @@
           </section>
         ` : ''}
 
+        ${(() => {
+          const recs = savedReports('hufs').slice(0, 3);
+          if (!recs.length) return '';
+          return `
+            <section class="card">
+              <div class="sec-head">
+                <span class="sec-title">📊 최근 채점지</span>
+                <span class="sec-sub">탭해서 다시 보기</span>
+              </div>
+              <div class="list">${recs.map(r => {
+                const acc = reportRecordAccuracy(r);
+                return `
+                  <div class="q-row" onclick="openSavedReport('hufs', '${r.id}')">
+                    <div class="q-row-top">
+                      <strong style="font-size:12.5px;">${escapeHtml(r.t)}</strong>
+                      <span class="pill ${acc === null ? '' : 'blue'}">${acc === null ? '채점 전' : acc + '%'}</span>
+                    </div>
+                    <div style="font-size:11px; color:var(--muted);">${repStamp(r.at)}</div>
+                  </div>
+                `;
+              }).join('')}</div>
+            </section>
+          `;
+        })()}
+
         <section class="card">
           <div class="sec-head">
             <span class="sec-title">유형별 모아 풀기</span>
@@ -2882,9 +3036,12 @@
         <div class="tabs-row">${chips}</div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
           <span style="font-size:13px; font-weight:800; color:var(--sub);">${ex ? escapeHtml(hufsExamLabel(ex)) : ''} · 총 ${list.length}문항</span>
-          <button class="btn primary small" ${!list.length ? 'disabled' : ''} onclick="hufsLaunchExam('${ex}')">
-            이 회차 ${list.length}문항 순서대로 ▶
-          </button>
+          <div style="display:flex; align-items:center; gap:6px; flex:0 0 auto;">
+            <button class="btn small" ${list.some(q => latest.has(q.id)) ? '' : 'disabled'} onclick="openHufsExamReport('${ex}')">📊 채점지</button>
+            <button class="btn primary small" ${!list.length ? 'disabled' : ''} onclick="hufsLaunchExam('${ex}')">
+              이 회차 ${list.length}문항 순서대로 ▶
+            </button>
+          </div>
         </div>
         <div class="list">${rowsHtml || '<div class="card">문항이 없습니다.</div>'}</div>
       `;
@@ -3045,10 +3202,567 @@
       `;
     }
 
+    // ================= 📊 최종 채점지 & 통계표 =================
+    const REPORT_KEYS = { d10: 'd10_reports_v1', hufs: 'hufs_reports_v1' };
+    const REPORT_KEEP = 10;
+    const REPORT_CIRCLED = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩'];
+    const REPORT_TYPES = ['vocabulary', 'grammar', 'logic', 'reading', 'unclassified'];
+
+    function repCirc(n) { return Number.isInteger(n) ? (REPORT_CIRCLED[n - 1] || String(n)) : '—'; }
+
+    function quizReportBtn(quiz) {
+      if (!quiz || quiz.fromReport) return '';
+      if (!quiz.submittedUnits || !Object.keys(quiz.submittedUnits).length) return '';
+      return `<button class="btn small" style="padding:4px 8px; font-size:11.5px;" onclick="openQuizReport()">📊 채점지</button>`;
+    }
+
+    function repSetTopbar(title, sub) {
+      const t = document.getElementById('topbarTitle');
+      if (t) t.textContent = title;
+      const s = document.getElementById('topbarSub');
+      if (s) s.textContent = sub;
+    }
+
+    function repStamp(at) {
+      const d = new Date(at);
+      if (isNaN(d.getTime())) return '';
+      const p = n => String(n).padStart(2, '0');
+      return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function repDateLabel(rep) {
+      const d = new Date(rep.at);
+      if (isNaN(d.getTime())) return '';
+      const p = n => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}. ${p(d.getMonth() + 1)}. ${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      return rep.kind === 'scope' ? stamp + ' 기록 기준' : stamp;
+    }
+
+    // 풀이 화면과 같은 기준으로 매긴 정답 (정답표에 답이 있고 채점이 켜진 문항만)
+    function repAnswerOf(book, qid) {
+      if (book === 'hufs') {
+        const hq = HUFS.qmap.get(qid);
+        if (!hq) return null;
+        const ha = hufsEffectiveAnswer(hq);
+        return (ha && Number.isInteger(ha.answer)) ? ha.answer : null;
+      }
+      const rawQ = QMAP.get(qid);
+      if (!rawQ) return null;
+      const a = getEffectiveAnswer(rawQ);
+      return (a && a.grading_enabled && Number.isInteger(a.answer)) ? a.answer : null;
+    }
+
+    function makeReportItem(book, qid, sel, ans) {
+      let num, typeKey, sub;
+      if (book === 'hufs') {
+        const hq = HUFS.qmap.get(qid);
+        if (!hq) return null;
+        num = hq.number;
+        typeKey = TYPE_LABELS[hq.type] ? hq.type : 'unclassified';
+        sub = hufsExamLabel(hq.exam);
+      } else {
+        const rawQ = QMAP.get(qid);
+        if (!rawQ) return null;
+        const q = getEffectiveQuestion(rawQ);
+        num = q.number;
+        typeKey = TYPE_LABELS[q.type] ? q.type : 'unclassified';
+        sub = `R${String(q.round).padStart(2, '0')}`;
+      }
+      const picked = Number.isInteger(sel) ? sel : null;
+      const answer = Number.isInteger(ans) ? ans : null;
+      let result = 'none';
+      if (answer !== null) result = picked === null ? 'unanswered' : (picked === answer ? 'correct' : 'wrong');
+      return { qid, num, type: typeKey, sub, sel: picked, ans: answer, result };
+    }
+
+    // 스캔 문항까지 포함해 출제 단위 그대로 유닛을 다시 만든다 (세트 다시 풀기용)
+    function buildUnitsAll(qIds) {
+      const seenGroup = new Set();
+      const units = [];
+      for (const id of qIds) {
+        const rawQ = QMAP.get(id);
+        if (!rawQ) continue;
+        const q = getEffectiveQuestion(rawQ);
+        if (isQuizEligible(rawQ)) {
+          if (q.shared_passage_id && PASSAGES[q.shared_passage_id]?.text) {
+            if (seenGroup.has(q.shared_passage_id)) continue;
+            seenGroup.add(q.shared_passage_id);
+            const p = PASSAGES[q.shared_passage_id];
+            const members = p.question_ids.filter(mid => QMAP.get(mid) && isQuizEligible(QMAP.get(mid)));
+            if (members.length === p.question_ids.length) {
+              units.push({ type: 'group', passageId: q.shared_passage_id, qIds: members });
+              continue;
+            }
+          }
+          units.push({ type: 'single', passageId: null, qIds: [q.id] });
+        } else {
+          units.push({ type: 'scan', passageId: null, qIds: [q.id] });
+        }
+      }
+      return units;
+    }
+
+    // 지금 풀던 세트의 채점지 — 퀴즈의 선택값을 그대로 쓴다
+    function buildSessionReport(book, quiz) {
+      const items = [];
+      const ids = [];
+      (quiz.units || []).forEach((u, ui) => {
+        (u.qIds || []).forEach(qid => {
+          if (!qid) return;
+          ids.push(qid);
+          const item = makeReportItem(book, qid, (quiz.selections || {})[qid], repAnswerOf(book, qid));
+          if (item) { item.unit = ui; items.push(item); }
+        });
+      });
+      return {
+        book,
+        mode: quiz.mode || '',
+        title: quiz.title || '채점지',
+        at: new Date().toISOString(),
+        kind: 'session',
+        scope: null,
+        ids,
+        items
+      };
+    }
+
+    // 회차(D-10) 전체를 마지막 풀이 기록 기준으로 다시 계산한 채점지
+    function buildRoundReport(roundNum) {
+      const list = QUESTIONS.filter(q => q.round === roundNum).sort((a, b) => a.number - b.number);
+      if (!list.length) return null;
+      const latest = computeStats().latestByQ;
+      const items = list.map(rawQ => {
+        const q = getEffectiveQuestion(rawQ);
+        const lat = latest.get(q.id);
+        return makeReportItem('d10', q.id, lat ? lat.selected_option : null, repAnswerOf('d10', q.id));
+      }).filter(Boolean);
+      return {
+        book: 'd10',
+        mode: `round_all_${roundNum}`,
+        title: `ROUND ${String(roundNum).padStart(2, '0')} · ${list.length}문항`,
+        at: new Date().toISOString(),
+        kind: 'scope',
+        scope: { round: roundNum },
+        ids: list.map(q => q.id),
+        items
+      };
+    }
+
+    function summarizeReport(rep) {
+      const items = rep.items || [];
+      const tally = st => items.filter(i => i.result === st).length;
+      const correct = tally('correct');
+      const wrong = tally('wrong');
+      const unanswered = tally('unanswered');
+      const noAnswer = tally('none');
+      const total = items.length;
+      const graded = total - noAnswer;
+      const attempted = graded - unanswered;
+      const byType = REPORT_TYPES.filter(t => items.some(i => i.type === t)).map(t => {
+        const rows = items.filter(i => i.type === t);
+        const tried = rows.filter(i => i.result === 'correct' || i.result === 'wrong').length;
+        const right = rows.filter(i => i.result === 'correct').length;
+        return {
+          t,
+          label: TYPE_LABELS[t] || '미분류',
+          total: rows.length,
+          tried,
+          correct: right,
+          rate: tried > 0 ? Math.round((right / tried) * 100) : null
+        };
+      });
+      return {
+        total, correct, wrong, unanswered, noAnswer, graded, attempted,
+        accuracy: attempted > 0 ? Math.round((correct / attempted) * 100) : null,
+        byType
+      };
+    }
+
+    // 저장용으로 줄여 담는다 (문항 번호·유형은 데이터에서 다시 계산)
+    function serializeReport(rep) {
+      return {
+        id: `${rep.at}|${rep.mode || ''}`,
+        b: rep.book,
+        m: rep.mode || '',
+        t: rep.title,
+        at: rep.at,
+        k: rep.kind || 'session',
+        sc: rep.scope || null,
+        ids: rep.ids || [],
+        d: (rep.items || []).map(i => [i.qid, i.sel, i.ans])
+      };
+    }
+
+    function reviveReport(raw) {
+      const items = (raw.d || []).map(row => makeReportItem(raw.b, row[0], row[1], row[2])).filter(Boolean);
+      return {
+        book: raw.b,
+        mode: raw.m,
+        title: raw.t,
+        at: raw.at,
+        kind: raw.k || 'session',
+        scope: raw.sc || null,
+        ids: raw.ids || items.map(i => i.qid),
+        items
+      };
+    }
+
+    function savedReports(book) { return readLS(REPORT_KEYS[book] || REPORT_KEYS.d10, []); }
+
+    function saveReport(rep) {
+      if (!rep || !rep.items || !rep.items.length) return;
+      const rec = serializeReport(rep);
+      const list = savedReports(rep.book).filter(r => r.id !== rec.id);
+      list.unshift(rec);
+      writeLS(REPORT_KEYS[rep.book], list.slice(0, REPORT_KEEP));
+    }
+
+    function reportRecordAccuracy(rec) {
+      const rows = (rec.d || []).filter(x => Number.isInteger(x[1]) && Number.isInteger(x[2]));
+      if (!rows.length) return null;
+      return Math.round((rows.filter(x => x[1] === x[2]).length / rows.length) * 100);
+    }
+
+    function openSavedReport(book, id) {
+      const raw = savedReports(book).find(r => r.id === id);
+      if (!raw) return;
+      state.report = reviveReport(raw);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function closeReport() {
+      state.report = null;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function openRoundReport(roundNum) {
+      const rep = buildRoundReport(roundNum);
+      if (!rep) return;
+      state.report = rep;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    // 풀던 중에 여는 채점지 (저장하지 않는 미리보기)
+    function openQuizReport() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const book = quiz.book === 'hufs' ? 'hufs' : 'd10';
+      const rep = buildSessionReport(book, quiz);
+      if (!rep.items.length) return;
+      state.report = rep;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function clearModeProgress(mode) {
+      if (!mode) return;
+      const prog = readLS(STORAGE_KEYS.progress, {});
+      if (!prog[mode]) return;
+      delete prog[mode];
+      writeLS(STORAGE_KEYS.progress, prog);
+    }
+
+    // 다시 풀기는 이어풀기 물음 없이 새로 시작한다
+    function launchFresh(mode, title, units) {
+      if (!units || !units.length) return;
+      state.activeQuiz = {
+        mode,
+        title,
+        units,
+        unitIdx: 0,
+        selections: {},
+        confidences: {},
+        submittedUnits: {},
+        startTime: Date.now()
+      };
+      writeLS(STORAGE_KEYS.session, state.activeQuiz);
+      saveModeProgress(state.activeQuiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function finishQuiz() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const rep = buildSessionReport('d10', quiz);
+      saveReport(rep);
+      const allDone = quiz.units.length > 0 && quiz.units.every((u, i) => quiz.submittedUnits[i]);
+      state.activeQuiz = null;
+      if (allDone) {
+        writeLS(STORAGE_KEYS.session, null);
+        clearModeProgress(quiz.mode);
+      } else {
+        writeLS(STORAGE_KEYS.session, quiz);
+        saveModeProgress(quiz);
+      }
+      state.report = rep;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    // 채점지의 한 줄을 누르면 그 문항 해설로 — 풀던 세트면 그 문항으로 이동, 아니면 그 문항만 다시 보기
+    function openReportItem(idx) {
+      const rep = state.report;
+      if (!rep) return;
+      const item = (rep.items || [])[idx];
+      if (!item) return;
+      const quiz = state.activeQuiz;
+      const quizBook = quiz ? (quiz.book === 'hufs' ? 'hufs' : 'd10') : null;
+      if (quiz && quizBook === rep.book && Number.isInteger(item.unit)) {
+        quiz.unitIdx = Math.min(item.unit, quiz.units.length - 1);
+        quiz.startTime = Date.now();
+        if (quiz.book === 'hufs') {
+          writeLS(HUFS_KEYS.session, quiz);
+          hufsSaveProgress(quiz);
+        } else {
+          writeLS(STORAGE_KEYS.session, quiz);
+          saveModeProgress(quiz);
+        }
+        state.report = null;
+        window.scrollTo(0, 0);
+        render();
+        return;
+      }
+      if (rep.book === 'hufs') hufsOpenReview(item, rep);
+      else repOpenReview(item, rep);
+    }
+
+    function repOpenReview(item, rep) {
+      if (!QMAP.has(item.qid)) return;
+      let units = buildQuizUnits([item.qid]);
+      if (!units.length) units = [{ type: 'scan', passageId: null, qIds: [item.qid] }];
+      const hasPick = Number.isInteger(item.sel);
+      state.activeQuiz = {
+        mode: 'review_q',
+        title: rep ? rep.title : '문항 다시 보기',
+        units,
+        unitIdx: 0,
+        selections: hasPick ? { [item.qid]: item.sel } : {},
+        confidences: {},
+        submittedUnits: hasPick ? { 0: true } : {},
+        startTime: Date.now(),
+        fromReport: true,
+        reportReturn: rep || null
+      };
+      state.report = null;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function retryWrongFromReport() {
+      const rep = state.report;
+      if (!rep) return;
+      const ids = (rep.items || []).filter(i => i.result === 'wrong').map(i => i.qid);
+      if (!ids.length) return;
+      state.report = null;
+      if (rep.book === 'hufs') {
+        hufsStartQuiz('hufs_retry_wrong', `❌ 틀린 문제 다시 풀기 (${ids.length}문항)`, ids);
+        return;
+      }
+      launchFresh('retry_wrong', `❌ 틀린 문제 다시 풀기 (${ids.length}문항)`, buildUnitsAll(ids));
+    }
+
+    // 세트 전체를 처음부터 다시 — 회차·회분은 원래 출제 단위로 되돌린다
+    function retrySetFromReport() {
+      const rep = state.report;
+      if (!rep) return;
+      state.report = null;
+      if (rep.book === 'hufs') {
+        if (rep.scope && rep.scope.exam) {
+          const examId = rep.scope.exam;
+          const list = hufsExamQs(examId);
+          hufsSetQuiz(`hufs_retry_${examId}`, `${hufsExamLabel(examId)} 다시 풀기 (${list.length}문항)`, list.map(q => ({ qIds: [q.id] })), 0);
+          return;
+        }
+        hufsStartQuiz('hufs_retry_set', `${rep.title} 다시 풀기`, (rep.ids || []).filter(id => HUFS.qmap.has(id)));
+        return;
+      }
+      if (rep.scope && rep.scope.round) {
+        const roundNum = rep.scope.round;
+        const list = QUESTIONS.filter(q => q.round === roundNum).sort((a, b) => a.number - b.number);
+        launchFresh(`retry_round_${roundNum}`, `ROUND ${String(roundNum).padStart(2, '0')} 다시 풀기 (${list.length}문항)`, buildUnitsAll(list.map(q => q.id)));
+        return;
+      }
+      launchFresh('retry_set', `${rep.title} 다시 풀기`, buildUnitsAll(rep.ids || []));
+    }
+
+    function renderReport() {
+      const rep = state.report;
+      const st = summarizeReport(rep);
+      const bookName = rep.book === 'hufs' ? '한국외대 800제' : 'D-10';
+      repSetTopbar(rep.book === 'hufs' ? '한국외대 800제' : '로트독해', `채점지 · ${rep.title}`);
+      document.getElementById('topbarRight').innerHTML = `<button class="btn small" onclick="closeReport()">닫기</button>`;
+
+      const showSub = new Set((rep.items || []).map(i => i.sub)).size > 1;
+
+      const typeRows = st.byType.map(t => {
+        const barPct = t.total > 0 ? Math.round((t.correct / t.total) * 100) : 0;
+        return `
+          <div class="rep-type-row">
+            <span class="rep-type-name">${t.label}</span>
+            <div class="type-bar" style="margin:0;"><div style="width:${barPct}%"></div></div>
+            <span class="rep-type-score">${t.correct}/${t.total} · ${t.rate === null ? '—' : t.rate + '%'}</span>
+          </div>
+        `;
+      }).join('');
+
+      const rows = (rep.items || []).map((it, idx) => {
+        const mark = it.result === 'correct' ? '⭕' : (it.result === 'wrong' ? '❌' : '➖');
+        const note = it.result === 'none'
+          ? `<div class="rep-note">정답 없음 (${it.sel === null ? '미풀이' : '내 선택: ' + repCirc(it.sel)})</div>`
+          : '';
+        return `
+          <div class="rep-row" onclick="openReportItem(${idx})">
+            <span class="rep-q"><b>${it.num}</b>${showSub ? `<i>${escapeHtml(it.sub)}</i>` : ''}</span>
+            <span class="rep-ty">${escapeHtml(TYPE_LABELS[it.type] || '미분류')}</span>
+            <span class="rep-sel${it.sel === null ? ' none' : ''}">${repCirc(it.sel)}</span>
+            <span class="rep-ans">${repCirc(it.ans)}</span>
+            <span class="rep-res">${mark}</span>
+            ${note}
+          </div>
+        `;
+      }).join('');
+
+      const appEl = document.getElementById('app');
+      appEl.className = 'container report-view';
+      appEl.innerHTML = `
+        <section class="hero">
+          <div class="hero-top">
+            <div style="min-width:0;">
+              <div class="hero-kicker">${rep.kind === 'scope' ? '지금까지 푼 기록 · ' : '최종 채점지 · '}${bookName}</div>
+              <div class="hero-title">${escapeHtml(rep.title)}</div>
+              <div class="rep-hero-date">${repDateLabel(rep)}</div>
+            </div>
+            <div class="hero-acc">
+              <div class="hero-acc-num">${st.accuracy === null ? '—' : st.accuracy + '%'}</div>
+              <div class="hero-acc-lbl">정답률</div>
+            </div>
+          </div>
+          <div class="rep-mini">
+            <div class="rep-mini-cell ok"><b>${st.correct}</b><span>맞음</span></div>
+            <div class="rep-mini-cell bad"><b>${st.wrong}</b><span>오답</span></div>
+            <div class="rep-mini-cell mute"><b>${st.unanswered}</b><span>미풀이</span></div>
+            <div class="rep-mini-cell mute"><b>${st.noAnswer}</b><span>정답없음</span></div>
+          </div>
+          <div class="hero-meta">
+            <span>맞음 ${st.correct} / 채점 ${st.graded}</span>
+            <span>전체 ${st.total}문항</span>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <span class="sec-title">유형별 정답률</span>
+            <span class="sec-sub">맞음 / 전체</span>
+          </div>
+          ${typeRows || `<div style="font-size:12px; color:var(--muted);">유형 정보가 없어요.</div>`}
+        </section>
+
+        <section class="card">
+          <div class="sec-head">
+            <span class="sec-title">문항별 정오표</span>
+            <span class="sec-sub">${st.total}문항 · 탭하면 해설</span>
+          </div>
+          <div class="rep-table${showSub ? ' has-sub' : ''}">
+            <div class="rep-thead"><span>번호</span><span>유형</span><span>선택</span><span>정답</span><span>결과</span></div>
+            ${rows || `<div style="font-size:12px; color:var(--muted);">문항이 없어요.</div>`}
+          </div>
+          <div class="rep-legend">⭕ 정답 · ❌ 오답 · ➖ 미풀이 / 정답 없음 — 문항을 누르면 그 문항 해설로 이동해요.</div>
+        </section>
+
+        <section class="card rep-actions">
+          ${st.wrong > 0 ? `<button class="btn primary" onclick="retryWrongFromReport()">❌ 틀린 문제만 다시 풀기 (${st.wrong}문항)</button>` : ''}
+          <button class="btn" onclick="closeReport()">📋 목록으로</button>
+          <button class="btn" onclick="retrySetFromReport()">🔄 세트 다시 풀기</button>
+        </section>
+      `;
+    }
+
+    // 회분(한국외대 800제) 전체를 마지막 풀이 기록 기준으로 다시 계산한 채점지
+    function buildHufsExamReport(examId) {
+      const list = hufsExamQs(examId);
+      if (!list.length) return null;
+      const latest = hufsLatestByQ();
+      const items = list.map(q => {
+        const lat = latest.get(q.id);
+        return makeReportItem('hufs', q.id, lat ? lat.selected_option : null, repAnswerOf('hufs', q.id));
+      }).filter(Boolean);
+      return {
+        book: 'hufs',
+        mode: `hufs_exam_${examId}`,
+        title: `${hufsExamLabel(examId)} · ${list.length}문항`,
+        at: new Date().toISOString(),
+        kind: 'scope',
+        scope: { exam: examId },
+        ids: list.map(q => q.id),
+        items
+      };
+    }
+
+    function openHufsExamReport(examId) {
+      const rep = buildHufsExamReport(examId);
+      if (!rep) return;
+      state.report = rep;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function hufsOpenReview(item, rep) {
+      if (!HUFS.qmap.has(item.qid)) return;
+      const hasPick = Number.isInteger(item.sel);
+      state.activeQuiz = {
+        book: 'hufs',
+        mode: 'hufs_review_q',
+        title: rep ? rep.title : '문항 다시 보기',
+        units: [{ type: 'single', passageId: null, qIds: [item.qid] }],
+        unitIdx: 0,
+        selections: hasPick ? { [item.qid]: item.sel } : {},
+        confidences: {},
+        submittedUnits: hasPick ? { 0: true } : {},
+        startTime: Date.now(),
+        fromReport: true,
+        reportReturn: rep || null
+      };
+      state.report = null;
+      window.scrollTo(0, 0);
+      render();
+    }
+
+    function clearHufsModeProgress(mode) {
+      if (!mode) return;
+      const prog = readLS(HUFS_KEYS.progress, {});
+      if (!prog[mode]) return;
+      delete prog[mode];
+      writeLS(HUFS_KEYS.progress, prog);
+    }
+
+    function finishHufsQuiz() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const rep = buildSessionReport('hufs', quiz);
+      saveReport(rep);
+      const allDone = quiz.units.length > 0 && quiz.units.every((u, i) => quiz.submittedUnits[i]);
+      state.activeQuiz = null;
+      if (allDone) {
+        writeLS(HUFS_KEYS.session, null);
+        clearHufsModeProgress(quiz.mode);
+      } else {
+        writeLS(HUFS_KEYS.session, quiz);
+        hufsSaveProgress(quiz);
+      }
+      state.report = rep;
+      window.scrollTo(0, 0);
+      render();
+    }
+
     // ================= 공통 렌더 =================
     function render() {
       const appEl = document.getElementById('app');
       if (appEl) appEl.className = 'container';
+      if (state.report) { renderReport(); return; }
       if (state.activeQuiz && state.activeQuiz.book === 'hufs') { renderHufsQuizView(); return; }
       if (state.activeQuiz) { renderQuizView(); return; }
       if (state.book === 'hufs') {
