@@ -2336,6 +2336,9 @@
         return { answer: m, official: true, source: '직접 등록' };
       }
       if (Number.isInteger(q.answer)) {
+        if (q.answer_status === 'verified') {
+          return { answer: q.answer, official: true, source: '검수 완료' };
+        }
         return { answer: q.answer, official: false, source: '참고 정답 (미검수)' };
       }
       return null;
@@ -2866,7 +2869,7 @@
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 <span class="pill blue">${escapeHtml(hufsQLabel(q))}</span>
                 ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span>` : ''}
-                ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.official ? '직접 등록' : '참고 정답'}${submitted ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
+                ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.source}${submitted ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
               </div>
               <div style="display:flex; gap:5px; align-items:center; justify-content:flex-end; flex-wrap:wrap;">
                 ${submitted ? `<button class="btn small" style="border-color:var(--brand); background:var(--brand-soft); color:var(--brand-dark); font-weight:800;" onclick="hufsRetryCurrent()">🔄 ${unit.qIds.length > 1 ? '지문 전체 다시 풀기' : '다시 풀기'}</button>` : ''}
@@ -2955,15 +2958,15 @@
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <div class="hero-meta" style="flex:1;">
-              <span>총 ${s.total}문항 · 참고정답 ${s.total - s.unresolved} · 미등록 ${s.unresolved}</span>
-              <span>참고 정답 기준</span>
+              <span>총 ${s.total}문항 · 검수완료 ${s.total - s.unresolved} · 미등록 ${s.unresolved}</span>
+              <span>검수 완료 기준</span>
             </div>
             <div style="display:flex;gap:6px;flex:0 0 auto;">
               <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;" onclick="openBackupModal()">☁️ 백업·연동</button>
               <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;" onclick="openResetModal()">🔄 초기화</button>
             </div>
           </div>
-          <div style="font-size:10.5px; color:#BFDBFE;">정답은 자체 풀이 '참고 정답'(미검수) 기준이라 실제 정답과 다를 수 있어요. 틀린 문항은 검수 탭에서 직접 정답을 등록할 수 있어요.</div>
+          <div style="font-size:10.5px; color:#BFDBFE;">정답은 이중 풀이로 검수 완료된 기준이에요. 틀린 문항이 있으면 검수 탭에서 직접 정답을 등록할 수 있어요.</div>
         </section>
 
         ${saved && saved.units?.length ? `
@@ -3043,7 +3046,7 @@
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 <strong>${q.number}번</strong>
                 ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}</span>` : ''}
-                ${a ? `<span class="pill ${a.official ? 'ok' : 'blue'}">${a.official ? '직접 등록' : '참고 정답'}${lat ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
+                ${a ? `<span class="pill ${a.official ? 'ok' : 'blue'}">${a.source}${lat ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
               </div>
               ${lat ? `<span class="pill ${lat.correct ? 'ok' : 'bad'}">${lat.correct ? '정답' : '오답'}</span>` : ''}
             </div>
@@ -3106,7 +3109,7 @@
       if (state.hufsNotesTab === 'wrong') {
         body = `
           <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:13px; font-weight:800;">오답 ${wrongIds.length}문항 <span style="font-size:10.5px; color:var(--muted);">(참고 정답 기준)</span></span>
+            <span style="font-size:13px; font-weight:800;">오답 ${wrongIds.length}문항 <span style="font-size:10.5px; color:var(--muted);">(검수 완료 기준)</span></span>
             <button class="btn primary small" ${!wrongIds.length ? 'disabled' : ''} onclick="hufsStartQuiz('hufs_wrong', '오답 다시 풀기', ${JSON.stringify(wrongIds).replace(/"/g, "'")})">오답 전체 풀기 ▶</button>
           </div>
           <div class="list">${wrongIds.map(id => {
@@ -3138,7 +3141,7 @@
           <div class="q-row">
             <div class="q-row-top">
               <strong>${HUFS.qmap.has(at.question_id) ? escapeHtml(hufsQLabel(HUFS.qmap.get(at.question_id))) : escapeHtml(at.question_id)}</strong>
-              <span class="pill ${at.correct === true ? 'ok' : (at.correct === false ? 'bad' : 'warn')}">${at.correct === true ? '정답' : (at.correct === false ? '오답' : '미채점')} · 참고 정답 기준</span>
+              <span class="pill ${at.correct === true ? 'ok' : (at.correct === false ? 'bad' : 'warn')}">${at.correct === true ? '정답' : (at.correct === false ? '오답' : '미채점')} · 검수 완료 기준</span>
             </div>
             <div style="font-size:11.5px; color:var(--muted);">선택 ${at.selected_option}번 · ${at.elapsed_seconds}초 · ${String(at.answered_at).slice(0, 16).replace('T', ' ')}</div>
           </div>`).join('') || '<div class="card">풀이 기록이 없어요.</div>'}</div>`;
@@ -3179,7 +3182,7 @@
           <div class="card"><img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" /></div>
           <div class="card" style="display:flex; flex-direction:column; gap:10px;">
             <div style="font-size:12.5px; color:var(--sub); line-height:1.55;">
-              현재 상태: ${a ? `<strong>${a.official ? '직접 등록' : '참고 정답(미검수)'}</strong> ${a.answer}번` : '<strong>정답 미등록</strong>'}
+              현재 상태: ${a ? `<strong>${a.source}</strong> ${a.answer}번` : '<strong>정답 미등록</strong>'}
               ${Number.isInteger(q.answer) && manual[q.id] ? '<br/>⚠️ 참고 정답을 덮어쓴 상태예요. 원래대로 돌리려면 아래 해제를 눌러 주세요.' : ''}
             </div>
             <div style="display:flex; gap:6px;">
@@ -3213,7 +3216,7 @@
           return `<div class="q-row" onclick="state.hufsAdminId='${q.id}'; render();">
             <div class="q-row-top">
               <strong>${escapeHtml(hufsQLabel(q))}</strong>
-              <span class="pill ${a ? (a.official ? 'ok' : 'warn') : 'warn'}">${a ? (a.official ? `직접 등록 ${a.answer}` : `참고 정답 ${a.answer}`) : '정답 미등록'}</span>
+              <span class="pill ${a ? (a.official ? 'ok' : 'warn') : 'warn'}">${a ? `${a.source} ${a.answer}` : '정답 미등록'}</span>
             </div>
             <div style="font-size:12px; color:var(--sub);">${q.id}</div>
           </div>`;
