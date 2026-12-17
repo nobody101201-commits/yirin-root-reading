@@ -299,7 +299,6 @@
 
     @media (min-width: 740px) {
       #app.wide-quiz { max-width: 1180px; }
-      #app.wide-hufs { max-width: 1160px; }
 
       .quiz-split.has-passage {
         display: grid;
@@ -317,6 +316,11 @@
       }
       .quiz-split.has-passage > .quiz-col-passage::-webkit-scrollbar { width: 6px; }
       .quiz-split.has-passage > .quiz-col-passage::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    }
+
+    /* 한국외대: 스캔 이미지는 글자가 고정이라 가로가 넉넉할 때만 옆에 선지를 둔다 */
+    @media (min-width: 900px) {
+      #app.wide-hufs { max-width: 1160px; }
 
       .q-split {
         display: grid;
