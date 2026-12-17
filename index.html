@@ -1069,7 +1069,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        backupSetMsg('ok', `💾 ${name} 저장을 시작했어요 (${keys}개 항목). 저장된 파일은 '📂 파일에서 불러오기'로 되돌릴 수 있어요.`);
+        backupSetMsg('ok', `💾 ${name} 저장을 시작했어요 (${keys}개 항목). 파일이 안 보이면 '📋 코드 복사'로 옮겨 주세요.`);
       } catch {
         backupSetMsg('bad', '파일 저장이 막혔어요. 대신 📋 코드 복사를 써 주세요.');
       }
