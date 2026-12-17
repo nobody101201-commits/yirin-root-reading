@@ -581,6 +581,28 @@
     }
     html.dark img.hufs-img { filter: none; border-color: var(--border-strong); }
 
+    /* HUFS 지문/문제 분리: 스캔 이미지를 위(지문)·아래(문제)로 잘라 2단에 놓는다 */
+    .hufs-slice {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+    }
+    .hufs-slice > img {
+      display: block;
+      width: 100%;
+      max-width: none;
+      height: auto;
+    }
+    html.dark .hufs-slice { border-color: var(--border-strong); }
+    .hufs-split-wide { display: none; }
+    @media (min-width: 900px) {
+      .q-split.q-split-hufs { grid-template-columns: minmax(0, 1fr) minmax(300px, 470px); }
+      .q-split.q-split-hufs .hufs-split-wide { display: block; }
+      .q-split.q-split-hufs .hufs-split-narrow { display: none; }
+    }
+
     /* Dark Mode */
     html.dark {
       --bg: #0B1120;
@@ -2572,6 +2594,31 @@
       document.body.appendChild(el);
     }
 
+    function hufsSplitHtml(q) {
+      const full = `<div class="hufs-split-narrow"><img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" /></div>`;
+      if (!(q.type === 'reading' && q.split > 0 && q.iw > 0 && q.ih > 0)) {
+        return { on: false, main: full, side: '' };
+      }
+      const W = q.iw;
+      const H = q.ih;
+      const headH = H * q.split;
+      const tailH = H - headH;
+      const offPct = (headH / W * 100).toFixed(4);
+      const main = `
+        <div class="hufs-split-wide">
+          <div class="hufs-slice" style="aspect-ratio:${W} / ${headH.toFixed(2)};">
+            <img src="${q.image}" alt="${q.id} 지문 이미지" />
+          </div>
+        </div>` + full;
+      const side = `
+        <div class="hufs-split-wide" style="margin-bottom:8px;">
+          <div class="hufs-slice" style="aspect-ratio:${W} / ${tailH.toFixed(2)};">
+            <img src="${q.image}" alt="${q.id} 문제 이미지" style="margin-top:-${offPct}%;" />
+          </div>
+        </div>`;
+      return { on: true, main, side };
+    }
+
     function renderHufsQuizView() {
       const quiz = state.activeQuiz;
       const unit = quiz.units[quiz.unitIdx];
@@ -2589,6 +2636,7 @@
         const sel = quiz.selections[qId];
         const isBM = !!hufsBookmarks()[q.id];
         const circ = n => ['①', '②', '③', '④', '⑤'][n - 1] || n;
+        const splitHtml = hufsSplitHtml(q);
 
         const choiceHtml = `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">` +
           [1, 2, 3, 4].map(n => {
@@ -2646,9 +2694,10 @@
                 <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
               </div>
             </div>
-            <div class="q-split">
-              <div class="q-split-main"><img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" /></div>
+            <div class="q-split${splitHtml.on ? ' q-split-hufs' : ''}">
+              <div class="q-split-main">${splitHtml.main}</div>
               <div class="q-split-side">
+                ${splitHtml.side}
                 ${choiceHtml}
                 ${resultHtml}
               </div>
