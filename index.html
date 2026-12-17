@@ -2537,7 +2537,7 @@
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 <span class="pill blue">${escapeHtml(hufsQLabel(q))}</span>
                 ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span>` : ''}
-                ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.official ? '직접 등록' : '참고 정답'} ${a.answer}</span>` : `<span class="pill warn">정답 미등록</span>`}
+                ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.official ? '직접 등록' : '참고 정답'}${submitted ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
               </div>
               <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
             </div>
@@ -2687,7 +2687,7 @@
               <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
                 <strong>${q.number}번</strong>
                 ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}</span>` : ''}
-                ${a ? `<span class="pill ${a.official ? 'ok' : 'blue'}">${a.official ? '직접 등록' : '참고 정답'} ${a.answer}</span>` : `<span class="pill warn">정답 미등록</span>`}
+                ${a ? `<span class="pill ${a.official ? 'ok' : 'blue'}">${a.official ? '직접 등록' : '참고 정답'}${lat ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
               </div>
               ${lat ? `<span class="pill ${lat.correct ? 'ok' : 'bad'}">${lat.correct ? '정답' : '오답'}</span>` : ''}
             </div>
