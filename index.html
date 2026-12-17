@@ -682,6 +682,18 @@
     .rep-ans { color: var(--ok); font-weight: 900; }
     .rep-ans.none { color: var(--muted); font-weight: 600; }
     .rep-res { font-size: 13px; text-align: center; line-height: 1; }
+    .rep-res.mute {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 16px;
+      justify-self: center;
+      border-radius: 5px;
+      background: var(--soft);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
     .rep-note {
       grid-column: 1 / -1;
       font-size: 10.5px;
@@ -3624,7 +3636,7 @@
             <span class="rep-ty">${escapeHtml(TYPE_LABELS[it.type] || '미분류')}</span>
             <span class="rep-sel${it.sel === null ? ' none' : ''}">${repCirc(it.sel)}</span>
             <span class="rep-ans${answerShown ? '' : ' none'}">${answerShown ? repCirc(it.ans) : '—'}</span>
-            <span class="rep-res">${mark}</span>
+            <span class="rep-res${mark === '➖' ? ' mute' : ''}">${mark}</span>
             ${note}
           </div>
         `;
