@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="디시리즈" />
+  <meta name="apple-mobile-web-app-title" content="로트독해" />
   <meta name="theme-color" content="#0B1120" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
-  <title>D-10 디시리즈</title>
+  <title>로트독해</title>
   <style>
     :root {
       --bg: #F4F6FA;
@@ -457,7 +457,21 @@
       display: flex; flex-direction: column; gap: 12px;
     }
 
-    /* Book Switcher (D-10 디시리즈 | 한국외대 800제) */
+    /* ☁️ 백업·연동 */
+    .backup-card { max-width: 420px; max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .backup-ta {
+      width: 100%; min-height: 60px; max-height: 150px; resize: vertical;
+      border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 9px 10px; font-family: ui-monospace, Menlo, monospace;
+      font-size: 10.5px; line-height: 1.45; word-break: break-all;
+      background: var(--soft); color: var(--text);
+    }
+    .backup-msg { font-size: 12px; line-height: 1.5; }
+    .backup-msg.ok { color: var(--ok); }
+    .backup-msg.bad { color: var(--bad); }
+    .backup-msg.warn { color: var(--warn); }
+
+    /* Book Switcher (D-10 | 한국외대 800제) */
     .book-switch { max-width: 760px; margin: 10px auto 0; padding: 0 14px; }
     .book-pill {
       display: flex;
@@ -582,9 +596,9 @@
 <body>
   <header class="topbar">
     <div class="topbar-left">
-      <div class="logo-badge" id="logoBadge">D10</div>
+      <div class="logo-badge" id="logoBadge">로트</div>
       <div>
-        <div class="topbar-title" id="topbarTitle">D-10 편입영어</div>
+        <div class="topbar-title" id="topbarTitle">로트독해</div>
         <div id="topbarSub" class="topbar-sub">불러오는 중...</div>
       </div>
     </div>
@@ -593,7 +607,7 @@
 
   <div class="book-switch">
     <div class="book-pill">
-      <button id="bookBtnD10" class="active" onclick="switchBook('d10')">📖 D-10 디시리즈</button>
+      <button id="bookBtnD10" class="active" onclick="switchBook('d10')">📖 D-10</button>
       <button id="bookBtnHufs" onclick="switchBook('hufs')">🎓 한국외대 800제</button>
     </div>
   </div>
@@ -609,6 +623,24 @@
       <button class="btn" onclick="doResetAction('progress')">이어풀기 위치만 초기화</button>
       <button class="btn" style="border-color:var(--bad);color:var(--bad);" onclick="doResetAction('all')">전체 기록 초기화 (정답·오답·북마크 모두)</button>
       <button class="btn small" style="border:none;color:var(--muted);" onclick="closeResetModal()">취소</button>
+    </div>
+  </div>
+  <div id="backupModal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeBackupModal()">
+    <div class="modal-card backup-card">
+      <div style="font-size:16px;font-weight:800;">☁️ 백업·연동</div>
+      <div style="font-size:12.5px;color:var(--sub);line-height:1.5;" id="backupSummary">기록을 확인하고 있어요…</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" style="flex:1;" onclick="backupCopyCode()">📋 코드 복사</button>
+        <button class="btn" style="flex:1;" onclick="backupSaveFile()">💾 파일 저장</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.5;">아이폰에서 복사한 코드나 저장한 파일을 아이패드에서 불러오면 기록이 그대로 옮겨져요.</div>
+      <div style="height:1px;background:var(--border);"></div>
+      <textarea id="backupInput" class="backup-ta" placeholder="여기에 백업 코드를 붙여넣으세요"></textarea>
+      <button class="btn primary" onclick="backupApplyCode()">📥 코드로 불러오기</button>
+      <label class="btn" style="cursor:pointer;">📂 파일에서 불러오기<input type="file" accept=".json,application/json,text/plain" style="display:none;" onchange="backupLoadFile(this)"></label>
+      <button class="btn small" id="backupUndoBtn" style="display:none;border-color:var(--warn);color:var(--warn);" onclick="backupUndo()">↩️ 방금 복원 되돌리기</button>
+      <div id="backupMsg" class="backup-msg"></div>
+      <button class="btn small" style="border:none;color:var(--muted);" onclick="closeBackupModal()">닫기</button>
     </div>
   </div>
   <nav class="bottom-nav">
@@ -879,6 +911,260 @@
       const m = document.getElementById('resetModal');
       if (m) m.style.display = 'none';
     }
+
+    // ================= ☁️ 백업·연동 (아이폰 ↔ 아이패드) =================
+    const BACKUP_APP_ID = 'LOT_READING_V1';
+    const BACKUP_APP_NAME = '로트독해';
+    const BACKUP_OTHER_APP_NAME = '로트어휘';
+    const BACKUP_CODE_PREFIX = BACKUP_APP_ID + ':';
+    const BACKUP_UNDO_KEY = '__lot_reading_undo_v1';
+    const BACKUP_KEY_PATTERNS = [/^d10_/, /^hufs_/];
+    let backupUndoAvailable = false;
+
+    function backupKeys() {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && BACKUP_KEY_PATTERNS.some(re => re.test(k))) out.push(k);
+        }
+      } catch {}
+      return out.sort();
+    }
+
+    function backupPayload() {
+      const data = {};
+      for (const k of backupKeys()) {
+        const v = localStorage.getItem(k);
+        if (v !== null) data[k] = v;
+      }
+      return { app: BACKUP_APP_ID, version: 1, exported_at: new Date().toISOString(), data };
+    }
+
+    function backupEncode(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      return BACKUP_CODE_PREFIX + btoa(bin);
+    }
+
+    function backupDecode(text) {
+      const raw = String(text || '').replace(/\s+/g, '');
+      if (!raw) throw new Error('empty');
+      const cut = raw.indexOf(':');
+      const tag = cut > 0 ? raw.slice(0, cut) : '';
+      if (tag !== BACKUP_APP_ID) {
+        if (/^LOT_[A-Z]+_V\d+$/.test(tag)) throw new Error('other_app');
+        throw new Error('bad_code');
+      }
+      const bin = atob(raw.slice(cut + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const obj = JSON.parse(new TextDecoder().decode(bytes));
+      if (!obj || obj.app !== BACKUP_APP_ID || !obj.data || typeof obj.data !== 'object') throw new Error('bad_payload');
+      return obj;
+    }
+
+    function backupParseText(text) {
+      const t = String(text || '').trim();
+      if (!t) throw new Error('empty');
+      if (t.startsWith(BACKUP_CODE_PREFIX) || /^LOT_[A-Z]+_V\d+:/.test(t)) return backupDecode(t);
+      const obj = JSON.parse(t);
+      if (obj && obj.app && obj.app !== BACKUP_APP_ID) throw new Error('other_app');
+      if (!obj || obj.app !== BACKUP_APP_ID || !obj.data || typeof obj.data !== 'object') throw new Error('bad_payload');
+      return obj;
+    }
+
+    const BACKUP_ERRORS = {
+      empty: '백업 코드나 파일이 비어 있어요.',
+      other_app: `이건 ${BACKUP_OTHER_APP_NAME} 백업이에요. ${BACKUP_APP_NAME} 백업 코드를 넣어 주세요.`,
+      bad_code: `백업 코드 형식이 아니에요. ${BACKUP_APP_NAME}에서 복사한 코드인지 확인해 주세요.`,
+      bad_payload: '백업 내용을 읽지 못했어요. 코드가 잘리지 않았는지 확인해 주세요.',
+      no_data: '백업에 옮길 학습 기록이 없어요.',
+      storage: '기록을 저장하지 못했어요(저장 공간이 부족할 수 있어요).'
+    };
+
+    function backupSetMsg(kind, text) {
+      const el = document.getElementById('backupMsg');
+      if (!el) return;
+      el.className = 'backup-msg' + (kind ? ' ' + kind : '');
+      el.textContent = text || '';
+    }
+
+    function openBackupModal() {
+      const m = document.getElementById('backupModal');
+      if (!m) return;
+      backupSetMsg('', '');
+      backupRefreshSummary();
+      m.style.display = 'flex';
+    }
+
+    function backupRefreshSummary() {
+      const keys = backupKeys();
+      let size = 0;
+      keys.forEach(k => { size += (localStorage.getItem(k) || '').length; });
+      const summary = document.getElementById('backupSummary');
+      if (summary) {
+        summary.textContent = keys.length
+          ? `지금 기록: ${keys.length}개 항목 · 약 ${Math.max(1, Math.round(size / 1024))}KB`
+          : '아직 저장된 학습 기록이 없어요.';
+      }
+      const ub = document.getElementById('backupUndoBtn');
+      if (ub) ub.style.display = backupUndoAvailable ? '' : 'none';
+    }
+
+    function closeBackupModal() {
+      const m = document.getElementById('backupModal');
+      if (m) m.style.display = 'none';
+    }
+
+    async function backupCopyCode() {
+      let code;
+      try { code = backupEncode(backupPayload()); }
+      catch { backupSetMsg('bad', '백업 코드를 만들지 못했어요.'); return; }
+      const ta = document.getElementById('backupInput');
+      if (ta) ta.value = code;
+      let ok = false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(code);
+          ok = true;
+        }
+      } catch { ok = false; }
+      if (!ok && ta) {
+        try {
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, code.length);
+          ok = document.execCommand('copy');
+        } catch { ok = false; }
+      }
+      const kb = Math.max(1, Math.round(code.length / 1024));
+      if (ok) {
+        backupSetMsg('ok', `📋 백업 코드를 복사했어요 (~${kb}KB). 아이패드에서 '📥 코드로 불러오기' 칸에 붙여넣으세요.`);
+      } else {
+        if (ta) { try { ta.focus(); ta.select(); ta.setSelectionRange(0, code.length); } catch {} }
+        backupSetMsg('warn', `자동 복사가 막혀 있어요. 아래 칸에 코드를 넣어 두었으니 길게 눌러 '복사'해 주세요 (~${kb}KB).`);
+      }
+    }
+
+    function backupSaveFile() {
+      let json;
+      try { json = JSON.stringify(backupPayload(), null, 1); }
+      catch { backupSetMsg('bad', '백업 파일을 만들지 못했어요.'); return; }
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const name = `${BACKUP_APP_NAME}_백업_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+      const keys = backupKeys().length;
+      try {
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        backupSetMsg('ok', `💾 ${name} 저장을 시작했어요 (${keys}개 항목). 저장된 파일은 '📂 파일에서 불러오기'로 되돌릴 수 있어요.`);
+      } catch {
+        backupSetMsg('bad', '파일 저장이 막혔어요. 대신 📋 코드 복사를 써 주세요.');
+      }
+    }
+
+    function backupApplyCode() {
+      const ta = document.getElementById('backupInput');
+      const text = ta ? ta.value : '';
+      if (!String(text || '').trim()) { backupSetMsg('bad', BACKUP_ERRORS.empty); return; }
+      try {
+        const payload = backupParseText(text);
+        backupApply(payload, '붙여넣은 코드');
+      } catch (e) {
+        backupSetMsg('bad', BACKUP_ERRORS[e.message] || (e instanceof SyntaxError ? BACKUP_ERRORS.bad_payload : '불러오지 못했어요. 코드를 다시 확인해 주세요.'));
+      }
+    }
+
+    function backupLoadFile(input) {
+      const f = input && input.files && input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const payload = backupParseText(String(reader.result || ''));
+          backupApply(payload, f.name || '파일');
+        } catch (e) {
+          backupSetMsg('bad', BACKUP_ERRORS[e.message] || (e instanceof SyntaxError ? BACKUP_ERRORS.bad_payload : '파일을 불러오지 못했어요.'));
+        }
+        input.value = '';
+      };
+      reader.onerror = () => {
+        backupSetMsg('bad', '파일을 읽지 못했어요.');
+        input.value = '';
+      };
+      reader.readAsText(f);
+    }
+
+    function backupApply(payload, label) {
+      const keys = Object.keys(payload.data).filter(k => BACKUP_KEY_PATTERNS.some(re => re.test(k)) && typeof payload.data[k] === 'string');
+      if (!keys.length) { backupSetMsg('bad', BACKUP_ERRORS.no_data); return; }
+      let undo = null;
+      try { undo = backupEncode(backupPayload()); } catch {}
+      const replaced = backupKeys().length;
+      try {
+        for (const k of backupKeys()) localStorage.removeItem(k);
+        let saved = 0;
+        for (const k of keys) {
+          try { localStorage.setItem(k, payload.data[k]); saved++; } catch {}
+        }
+        if (!saved) { backupSetMsg('bad', BACKUP_ERRORS.storage); return; }
+        if (undo) {
+          try { localStorage.setItem(BACKUP_UNDO_KEY, undo); backupUndoAvailable = true; } catch { backupUndoAvailable = false; }
+        }
+        backupRefreshUI();
+        const ub = document.getElementById('backupUndoBtn');
+        if (ub) ub.style.display = backupUndoAvailable ? '' : 'none';
+        const when = payload.exported_at ? new Date(payload.exported_at) : null;
+        const whenTxt = when && !isNaN(when) ? ` (${when.getMonth() + 1}월 ${when.getDate()} 백업)` : '';
+        backupRefreshSummary();
+        backupSetMsg('ok', `✅ ${label}${whenTxt}에서 ${saved}개 항목을 복원했어요.${replaced ? ` 이 기기에 있던 ${replaced}개 항목은 덮어씀.` : ''} 기록 화면도 새로 고쳤습니다.`);
+      } catch {
+        backupSetMsg('bad', '복원하지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    }
+
+    function backupUndo() {
+      let enc = null;
+      try { enc = localStorage.getItem(BACKUP_UNDO_KEY); } catch {}
+      if (!enc) { backupSetMsg('bad', '되돌릴 백업이 없어요.'); return; }
+      try {
+        const payload = backupDecode(enc);
+        const keys = Object.keys(payload.data).filter(k => BACKUP_KEY_PATTERNS.some(re => re.test(k)) && typeof payload.data[k] === 'string');
+        for (const k of backupKeys()) localStorage.removeItem(k);
+        keys.forEach(k => { try { localStorage.setItem(k, payload.data[k]); } catch {} });
+        localStorage.removeItem(BACKUP_UNDO_KEY);
+        backupUndoAvailable = false;
+        const ub = document.getElementById('backupUndoBtn');
+        if (ub) ub.style.display = 'none';
+        backupRefreshUI();
+        backupSetMsg('ok', `↩️ 복원 직전 상태로 되돌렸어요 (${keys.length}개 항목).`);
+      } catch {
+        backupSetMsg('bad', '되돌리지 못했어요.');
+      }
+    }
+
+    function backupRefreshUI() {
+      try {
+        state.book = readLS(BOOK_KEY, 'd10') === 'hufs' && HUFS.questions.length ? 'hufs' : 'd10';
+        state.activeQuiz = null;
+        updateBookSwitch();
+        render();
+      } catch {
+        try { location.reload(); } catch {}
+      }
+    }
+
     function doResetAction(kind) {
       const isHufs = state.book === 'hufs';
       const K = isHufs ? HUFS_KEYS : STORAGE_KEYS;
@@ -1477,7 +1763,7 @@
         <section class="hero">
           <div class="hero-top">
             <div>
-              <div class="hero-kicker">D-10 PERSONAL TRAINING</div>
+              <div class="hero-kicker">LOT READING · PERSONAL TRAINING</div>
               <div class="hero-title">오늘 바로 10문제만 풀어볼까요?</div>
             </div>
             <div class="hero-acc">
@@ -1494,7 +1780,10 @@
               <span>총 ${s.total}문항 (본시험 ${s.exam} · 자습 ${s.bonus})</span>
               <span>검수 대기 ${s.pending}문항</span>
             </div>
-            <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;flex:0 0 auto;" onclick="openResetModal()">🔄 초기화</button>
+            <div style="display:flex;gap:6px;flex:0 0 auto;">
+              <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;" onclick="openBackupModal()">☁️ 백업·연동</button>
+              <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;" onclick="openResetModal()">🔄 초기화</button>
+            </div>
           </div>
         </section>
 
@@ -1849,9 +2138,9 @@
       if (d) d.classList.toggle('active', state.book !== 'hufs');
       if (h) h.classList.toggle('active', state.book === 'hufs');
       const lb = document.getElementById('logoBadge');
-      if (lb) lb.textContent = state.book === 'hufs' ? '🎓' : 'D10';
+      if (lb) lb.textContent = state.book === 'hufs' ? '🎓' : '로트';
       const t = document.getElementById('topbarTitle');
-      if (t) t.textContent = state.book === 'hufs' ? '한국외대 800제' : 'D-10 편입영어';
+      if (t) t.textContent = state.book === 'hufs' ? '한국외대 800제' : '로트독해';
     }
 
     function switchBook(book) {
@@ -2337,7 +2626,10 @@
               <span>총 ${s.total}문항 · 참고정답 ${s.total - s.unresolved} · 미등록 ${s.unresolved}</span>
               <span>참고 정답 기준</span>
             </div>
-            <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;flex:0 0 auto;" onclick="openResetModal()">🔄 초기화</button>
+            <div style="display:flex;gap:6px;flex:0 0 auto;">
+              <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;" onclick="openBackupModal()">☁️ 백업·연동</button>
+              <button class="btn small" style="background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.24);color:#fff;padding:4px 9px;font-size:11px;" onclick="openResetModal()">🔄 초기화</button>
+            </div>
           </div>
           <div style="font-size:10.5px; color:#BFDBFE;">정답은 자체 풀이 '참고 정답'(미검수) 기준이라 실제 정답과 다를 수 있어요. 틀린 문항은 검수 탭에서 직접 정답을 등록할 수 있어요.</div>
         </section>
