@@ -313,7 +313,6 @@
         max-height: calc(100vh - 96px - env(safe-area-inset-top));
         max-height: calc(100dvh - 96px - env(safe-area-inset-top));
         overflow-y: auto;
-        overscroll-behavior: contain;
         -webkit-overflow-scrolling: touch;
       }
       .quiz-split.has-passage > .quiz-col-passage::-webkit-scrollbar { width: 6px; }
@@ -735,6 +734,9 @@
       hufsAdminFilter: 'unresolved',
       hufsAdminQuery: ''
     };
+
+    // 같은 지문 안에서 선택지를 다시 고를 때 지문 스크롤 위치를 유지한다
+    let passageScrollMemo = { unitIdx: -1, top: 0 };
 
     function readLS(key, fallback) {
       try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; }
@@ -1621,6 +1623,10 @@
       const allSelected = unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
       const pct = Math.round(((quiz.unitIdx + 1) / quiz.units.length) * 100);
 
+      const prevPassageCol = document.querySelector('.quiz-col-passage');
+      if (prevPassageCol && passageScrollMemo.unitIdx === quiz.unitIdx) passageScrollMemo.top = prevPassageCol.scrollTop;
+      else passageScrollMemo.top = 0;
+
       document.getElementById('topbarSub').textContent = `${quiz.title} · ${quiz.unitIdx + 1}/${quiz.units.length}`;
       document.getElementById('topbarRight').innerHTML = `<button class="btn small" onclick="exitQuiz()">나가기</button>`;
 
@@ -1791,6 +1797,13 @@
           </div>
         </div>
       `;
+      if (passageHtml) {
+        const col = appEl.querySelector('.quiz-col-passage');
+        if (col) col.scrollTop = passageScrollMemo.top;
+        passageScrollMemo.unitIdx = quiz.unitIdx;
+      } else {
+        passageScrollMemo = { unitIdx: -1, top: 0 };
+      }
     }
 
     function renderDashboard() {
