@@ -1491,6 +1491,22 @@
       render();
     }
 
+    // 채점이 끝난 현재 카드(unit)를 처음 상태로 되돌려 다시 풀 수 있게 한다.
+    // 누적 기록(attempts)은 지우지 않고 새 시도를 덧붙이므로, 다시 채점하면 최신 시도가 반영된다.
+    function retryCurrentUnit() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const unit = quiz.units[quiz.unitIdx];
+      if (!unit || !quiz.submittedUnits[quiz.unitIdx]) return;
+      for (const qId of unit.qIds) delete quiz.selections[qId];
+      delete quiz.submittedUnits[quiz.unitIdx];
+      quiz.startTime = Date.now();
+      writeLS(STORAGE_KEYS.session, quiz);
+      saveModeProgress(quiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
     function startRandomQuiz() {
       const pool = QUESTIONS.filter(isIndependentAllowed).map(q => q.id);
       for (let i = pool.length - 1; i > 0; i--) {
@@ -1690,7 +1706,10 @@
                 <span class="pill">${TYPE_LABELS[q.type] || (isScan ? '스캔 문제' : '미분류')}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span>
                 ${isRev ? `<span class="pill warn">대체·수정문항</span>` : ''}
               </div>
-              <button class="btn small" onclick="toggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
+              <div style="display:flex; gap:5px; align-items:center; justify-content:flex-end; flex-wrap:wrap;">
+                ${submitted ? `<button class="btn small" style="border-color:var(--brand); background:var(--brand-soft); color:var(--brand-dark); font-weight:800;" onclick="retryCurrentUnit()">🔄 ${unit.qIds.length > 1 ? '지문 전체 다시 풀기' : '다시 풀기'}</button>` : ''}
+                <button class="btn small" onclick="toggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
+              </div>
             </div>
             ${bodyHtml}
             ${!submitted ? `
@@ -2346,6 +2365,23 @@
       render();
     }
 
+    // 채점이 끝난 현재 카드를 처음 상태로 되돌려 다시 풀 수 있게 한다.
+    // 참고 정답 배지는 submitted 상태에서만 보이므로 함께 가려지고,
+    // 누적 기록(hufs_attempts)은 지우지 않고 새 시도를 덧붙인다.
+    function hufsRetryCurrent() {
+      const quiz = state.activeQuiz;
+      if (!quiz) return;
+      const unit = quiz.units[quiz.unitIdx];
+      if (!unit || !quiz.submittedUnits[quiz.unitIdx]) return;
+      for (const qId of unit.qIds) delete quiz.selections[qId];
+      delete quiz.submittedUnits[quiz.unitIdx];
+      quiz.startTime = Date.now();
+      writeLS(HUFS_KEYS.session, quiz);
+      hufsSaveProgress(quiz);
+      window.scrollTo(0, 0);
+      render();
+    }
+
     function hufsRegisterAnswer(qId, n) {
       if (!HUFS.qmap.has(qId)) return;
       const manual = hufsManual();
@@ -2541,7 +2577,10 @@
                 ${q.type ? `<span class="pill">${TYPE_LABELS[q.type] || '미분류'}${q.type_detail ? ' · ' + escapeHtml(q.type_detail) : ''}</span>` : ''}
                 ${a ? `<span class="pill ${a.official ? 'ok' : 'warn'}">${a.official ? '직접 등록' : '참고 정답'}${submitted ? ' ' + a.answer : ''}</span>` : `<span class="pill warn">정답 미등록</span>`}
               </div>
-              <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
+              <div style="display:flex; gap:5px; align-items:center; justify-content:flex-end; flex-wrap:wrap;">
+                ${submitted ? `<button class="btn small" style="border-color:var(--brand); background:var(--brand-soft); color:var(--brand-dark); font-weight:800;" onclick="hufsRetryCurrent()">🔄 ${unit.qIds.length > 1 ? '지문 전체 다시 풀기' : '다시 풀기'}</button>` : ''}
+                <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
+              </div>
             </div>
             <img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" />
             ${choiceHtml}
