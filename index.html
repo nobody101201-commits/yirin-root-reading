@@ -1034,19 +1034,20 @@
         }
       } catch { ok = false; }
       if (!ok && ta) {
+        // 자동 복사가 막히는 화면(미니앱 웹뷰)이 있어서, 여기서는 복사 성공을 주장하지 않고 고를 수 있는 코드만 남긴다.
         try {
           ta.focus();
           ta.select();
           ta.setSelectionRange(0, code.length);
-          ok = document.execCommand('copy');
-        } catch { ok = false; }
+          document.execCommand('copy');
+        } catch {}
       }
       const kb = Math.max(1, Math.round(code.length / 1024));
       if (ok) {
         backupSetMsg('ok', `📋 백업 코드를 복사했어요 (~${kb}KB). 아이패드에서 '📥 코드로 불러오기' 칸에 붙여넣으세요.`);
       } else {
         if (ta) { try { ta.focus(); ta.select(); ta.setSelectionRange(0, code.length); } catch {} }
-        backupSetMsg('warn', `자동 복사가 막혀 있어요. 아래 칸에 코드를 넣어 두었으니 길게 눌러 '복사'해 주세요 (~${kb}KB).`);
+        backupSetMsg('warn', `아래 칸에 백업 코드를 넣었어요 (~${kb}KB). 자동 복사가 안 되면 칸을 길게 눌러 '복사'한 뒤 아이패드에서 붙여넣어 주세요.`);
       }
     }
 
