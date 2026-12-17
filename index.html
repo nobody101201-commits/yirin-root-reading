@@ -2596,7 +2596,8 @@
 
     function hufsSplitHtml(q) {
       const full = `<div class="hufs-split-narrow"><img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" /></div>`;
-      if (!(q.type === 'reading' && q.split > 0 && q.iw > 0 && q.ih > 0)) {
+      // 지문 아래에 문항이 붙은 이미지(유형 무관, logic 30번처럼 문제가 짧아도)는 좌우로 나눈다
+      if (!(q.split > 0 && q.iw > 0 && q.ih > 0)) {
         return { on: false, main: full, side: '' };
       }
       const W = q.iw;
