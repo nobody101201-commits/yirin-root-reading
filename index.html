@@ -680,6 +680,7 @@
     .rep-sel, .rep-ans { font-size: 13px; text-align: center; font-weight: 700; }
     .rep-sel.none { color: var(--muted); font-weight: 600; }
     .rep-ans { color: var(--ok); font-weight: 900; }
+    .rep-ans.none { color: var(--muted); font-weight: 600; }
     .rep-res { font-size: 13px; text-align: center; line-height: 1; }
     .rep-note {
       grid-column: 1 / -1;
@@ -3615,12 +3616,14 @@
         const note = it.result === 'none'
           ? `<div class="rep-note">정답 없음 (${it.sel === null ? '미풀이' : '내 선택: ' + repCirc(it.sel)})</div>`
           : '';
+        // 아직 풀지 않은 문항의 정답은 가려 둔다 (채점 전 스포일러 방지)
+        const answerShown = it.result === 'correct' || it.result === 'wrong';
         return `
           <div class="rep-row" onclick="openReportItem(${idx})">
             <span class="rep-q"><b>${it.num}</b>${showSub ? `<i>${escapeHtml(it.sub)}</i>` : ''}</span>
             <span class="rep-ty">${escapeHtml(TYPE_LABELS[it.type] || '미분류')}</span>
             <span class="rep-sel${it.sel === null ? ' none' : ''}">${repCirc(it.sel)}</span>
-            <span class="rep-ans">${repCirc(it.ans)}</span>
+            <span class="rep-ans${answerShown ? '' : ' none'}">${answerShown ? repCirc(it.ans) : '—'}</span>
             <span class="rep-res">${mark}</span>
             ${note}
           </div>
@@ -3671,7 +3674,7 @@
             <div class="rep-thead"><span>번호</span><span>유형</span><span>선택</span><span>정답</span><span>결과</span></div>
             ${rows || `<div style="font-size:12px; color:var(--muted);">문항이 없어요.</div>`}
           </div>
-          <div class="rep-legend">⭕ 정답 · ❌ 오답 · ➖ 미풀이 / 정답 없음 — 문항을 누르면 그 문항 해설로 이동해요.</div>
+          <div class="rep-legend">⭕ 정답 · ❌ 오답 · ➖ 미풀이 / 정답 없음 — 미풀이 문항의 정답은 가려 두었어요. 문항을 누르면 그 문항으로 이동해요.</div>
         </section>
 
         <section class="card rep-actions">
