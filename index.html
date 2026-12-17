@@ -289,6 +289,48 @@
       transition: width 0.25s ease;
     }
 
+    /* 풀이 화면 배치: 모바일은 1열, 넓은 화면은 지문·문항 좌우 2단 */
+    .quiz-split { display: flex; flex-direction: column; gap: 12px; }
+    .quiz-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .q-split { display: flex; flex-direction: column; gap: 12px; }
+    .q-split-main { min-width: 0; }
+    .q-split-side { min-width: 0; }
+    .passage-scroll-hint { display: none; }
+
+    @media (min-width: 740px) {
+      #app.wide-quiz { max-width: 1180px; }
+      #app.wide-hufs { max-width: 1160px; }
+
+      .quiz-split.has-passage {
+        display: grid;
+        grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 16px;
+      }
+      .quiz-split.has-passage > .quiz-col-passage {
+        position: sticky;
+        top: calc(72px + env(safe-area-inset-top));
+        max-height: calc(100vh - 96px - env(safe-area-inset-top));
+        max-height: calc(100dvh - 96px - env(safe-area-inset-top));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+      }
+      .quiz-split.has-passage > .quiz-col-passage::-webkit-scrollbar { width: 6px; }
+      .quiz-split.has-passage > .quiz-col-passage::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+      .q-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(264px, 320px);
+        align-items: start;
+        gap: 16px;
+      }
+      .q-split > .q-split-side {
+        position: sticky;
+        top: calc(72px + env(safe-area-inset-top));
+      }
+    }
+
     .passage-box {
       background: #F8FAFC;
       border: 1px solid var(--border-strong);
@@ -1722,25 +1764,31 @@
         `;
       }).join('');
 
-      document.getElementById('app').innerHTML = `
+      const appEl = document.getElementById('app');
+      appEl.className = 'container' + (passageHtml ? ' wide-quiz' : '');
+      appEl.innerHTML = `
         <div class="quiz-progress">
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
           <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="openJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
         </div>
-        ${passageHtml}
-        ${questionsHtml}
-        <div style="display:flex; gap:8px;">
-          <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="moveUnit(-1)">◀ 이전</button>
-          ${!submitted
-            ? `<button id="quizSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
-            : quiz.unitIdx < quiz.units.length - 1
-              ? `<button class="btn ok" style="flex:1;" onclick="moveUnit(1)">채점 완료 · 다음 ▶</button>`
-              : `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">채점 완료 🎉</button>`
-          }
-          ${quiz.unitIdx < quiz.units.length - 1
-            ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
-            : `<button class="btn ok" onclick="exitQuiz()">완료 🎉</button>`
-          }
+        <div class="quiz-split${passageHtml ? ' has-passage' : ''}">
+          ${passageHtml ? `<div class="quiz-col quiz-col-passage">${passageHtml}</div>` : ''}
+          <div class="quiz-col quiz-col-main">
+            ${questionsHtml}
+            <div class="quiz-actions" style="display:flex; gap:8px;">
+              <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="moveUnit(-1)">◀ 이전</button>
+              ${!submitted
+                ? `<button id="quizSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
+                : quiz.unitIdx < quiz.units.length - 1
+                  ? `<button class="btn ok" style="flex:1;" onclick="moveUnit(1)">채점 완료 · 다음 ▶</button>`
+                  : `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">채점 완료 🎉</button>`
+              }
+              ${quiz.unitIdx < quiz.units.length - 1
+                ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
+                : `<button class="btn ok" onclick="exitQuiz()">완료 🎉</button>`
+              }
+            </div>
+          </div>
         </div>
       `;
     }
@@ -2526,7 +2574,7 @@
         const isBM = !!hufsBookmarks()[q.id];
         const circ = n => ['①', '②', '③', '④', '⑤'][n - 1] || n;
 
-        const choiceHtml = `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px;">` +
+        const choiceHtml = `<div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px;">` +
           [1, 2, 3, 4].map(n => {
             let cls = 'choice-btn';
             if (submitted && a) {
@@ -2582,14 +2630,20 @@
                 <button class="btn small" onclick="hufsToggleBookmark('${q.id}')">${isBM ? '★ 저장됨' : '☆ 북마크'}</button>
               </div>
             </div>
-            <img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" />
-            ${choiceHtml}
-            ${resultHtml}
+            <div class="q-split">
+              <div class="q-split-main"><img class="hufs-img" src="${q.image}" alt="${q.id} 문제 이미지" /></div>
+              <div class="q-split-side">
+                ${choiceHtml}
+                ${resultHtml}
+              </div>
+            </div>
           </div>
         `;
       }).join('');
 
-      document.getElementById('app').innerHTML = `
+      const appEl = document.getElementById('app');
+      appEl.className = 'container wide-hufs';
+      appEl.innerHTML = `
         <div class="quiz-progress">
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
           <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="hufsOpenJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
@@ -2907,6 +2961,8 @@
 
     // ================= 공통 렌더 =================
     function render() {
+      const appEl = document.getElementById('app');
+      if (appEl) appEl.className = 'container';
       if (state.activeQuiz && state.activeQuiz.book === 'hufs') { renderHufsQuizView(); return; }
       if (state.activeQuiz) { renderQuizView(); return; }
       if (state.book === 'hufs') {
