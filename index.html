@@ -655,6 +655,12 @@
     }
     .rep-table.has-sub .rep-thead,
     .rep-table.has-sub .rep-row { grid-template-columns: 54px minmax(0, 1fr) 40px 40px 30px; }
+    @media (min-width: 620px) {
+      .report-view .rep-thead,
+      .report-view .rep-row { grid-template-columns: 32px 84px 44px 44px 34px minmax(0, 1fr); }
+      .report-view .rep-table.has-sub .rep-thead,
+      .report-view .rep-table.has-sub .rep-row { grid-template-columns: 54px 84px 44px 44px 34px minmax(0, 1fr); }
+    }
     .rep-thead {
       font-size: 10px;
       font-weight: 800;
@@ -3491,13 +3497,8 @@
       saveReport(rep);
       const allDone = quiz.units.length > 0 && quiz.units.every((u, i) => quiz.submittedUnits[i]);
       state.activeQuiz = null;
-      if (allDone) {
-        writeLS(STORAGE_KEYS.session, null);
-        clearModeProgress(quiz.mode);
-      } else {
-        writeLS(STORAGE_KEYS.session, quiz);
-        saveModeProgress(quiz);
-      }
+      writeLS(STORAGE_KEYS.session, null);
+      if (allDone) clearModeProgress(quiz.mode);
       state.report = rep;
       window.scrollTo(0, 0);
       render();
@@ -3648,7 +3649,7 @@
             <div class="rep-mini-cell mute"><b>${st.noAnswer}</b><span>정답없음</span></div>
           </div>
           <div class="hero-meta">
-            <span>맞음 ${st.correct} / 채점 ${st.graded}</span>
+            <span>맞음 ${st.correct} · 풀이 ${st.attempted} / 채점 ${st.graded}</span>
             <span>전체 ${st.total}문항</span>
           </div>
         </section>
@@ -3746,13 +3747,8 @@
       saveReport(rep);
       const allDone = quiz.units.length > 0 && quiz.units.every((u, i) => quiz.submittedUnits[i]);
       state.activeQuiz = null;
-      if (allDone) {
-        writeLS(HUFS_KEYS.session, null);
-        clearHufsModeProgress(quiz.mode);
-      } else {
-        writeLS(HUFS_KEYS.session, quiz);
-        hufsSaveProgress(quiz);
-      }
+      writeLS(HUFS_KEYS.session, null);
+      if (allDone) clearHufsModeProgress(quiz.mode);
       state.report = rep;
       window.scrollTo(0, 0);
       render();
