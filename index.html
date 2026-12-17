@@ -333,6 +333,20 @@
       }
     }
 
+    /* 풀이 액션 바: 좁은 화면은 페이지 아래 전체 폭, 2단 분할 화면은 오른쪽 칼럼의 선택지 바로 아래 */
+    .quiz-actions { display: flex; gap: 8px; }
+    .qa-inline { display: none; margin-top: 10px; }
+    .qa-inline .btn { padding: 9px 8px; font-size: 13px; white-space: nowrap; }
+
+    @media (min-width: 740px) {
+      #app.wide-quiz .qa-bottom { display: none; }
+      #app.wide-quiz .qa-inline { display: flex; }
+    }
+    @media (min-width: 900px) {
+      #app.hufs-split-mode .qa-bottom { display: none; }
+      #app.hufs-split-mode .qa-inline { display: flex; }
+    }
+
     .passage-box {
       background: #F8FAFC;
       border: 1px solid var(--border-strong);
@@ -1491,11 +1505,9 @@
       document.querySelectorAll(`[data-choice-q="${qId}"]`).forEach(el => {
         el.classList.toggle('selected', Number(el.dataset.choiceNum) === num);
       });
-      const subBtn = document.getElementById('quizSubmitBtn');
-      if (subBtn) {
-        const unit = quiz.units[quiz.unitIdx];
-        subBtn.disabled = !unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
-      }
+      const unit = quiz.units[quiz.unitIdx];
+      const notAllSelected = !unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
+      document.querySelectorAll('.js-submit-btn').forEach(b => { b.disabled = notAllSelected; });
     }
 
     function setConfidence(qId, conf) {
@@ -1674,7 +1686,21 @@
         `;
       }
 
-      const questionsHtml = unit.qIds.map(qId => {
+      const actionsHtml = `
+        <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="moveUnit(-1)">◀ 이전</button>
+        ${!submitted
+          ? `<button class="btn primary js-submit-btn" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
+          : quiz.unitIdx < quiz.units.length - 1
+            ? `<button class="btn ok" style="flex:1;" onclick="moveUnit(1)">채점 완료 · 다음 ▶</button>`
+            : `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">채점 완료 🎉</button>`
+        }
+        ${quiz.unitIdx < quiz.units.length - 1
+          ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
+          : `<button class="btn ok" onclick="exitQuiz()">완료 🎉</button>`
+        }
+      `;
+
+      const questionsHtml = unit.qIds.map((qId, qi) => {
         const rawQ = QMAP.get(qId);
         const q = getEffectiveQuestion(rawQ);
         const a = getEffectiveAnswer(rawQ);
@@ -1790,6 +1816,7 @@
                 ${['확실','애매','찍음'].map(c => `<button class="conf-btn ${conf === c ? 'active' : ''}" data-conf-q="${q.id}" data-conf-val="${c}" onclick="setConfidence('${q.id}', '${c}')">${c}</button>`).join('')}
               </div>
             ` : ''}
+            ${qi === unit.qIds.length - 1 ? `<div class="quiz-actions qa-inline">${actionsHtml}</div>` : ''}
             ${resultHtml}
           </div>
         `;
@@ -1806,19 +1833,7 @@
           ${passageHtml ? `<div class="quiz-col quiz-col-passage">${passageHtml}</div>` : ''}
           <div class="quiz-col quiz-col-main">
             ${questionsHtml}
-            <div class="quiz-actions" style="display:flex; gap:8px;">
-              <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="moveUnit(-1)">◀ 이전</button>
-              ${!submitted
-                ? `<button id="quizSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="submitCurrentUnit()">정답 확인</button>`
-                : quiz.unitIdx < quiz.units.length - 1
-                  ? `<button class="btn ok" style="flex:1;" onclick="moveUnit(1)">채점 완료 · 다음 ▶</button>`
-                  : `<button class="btn ok" style="flex:1;" onclick="exitQuiz()">채점 완료 🎉</button>`
-              }
-              ${quiz.unitIdx < quiz.units.length - 1
-                ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="moveUnit(1)">다음 ▶</button>`
-                : `<button class="btn ok" onclick="exitQuiz()">완료 🎉</button>`
-              }
-            </div>
+            <div class="quiz-actions qa-bottom">${actionsHtml}</div>
           </div>
         </div>
       `;
@@ -2419,11 +2434,8 @@
       document.querySelectorAll(`[data-choice-q="${qId}"]`).forEach(el => {
         el.classList.toggle('selected', Number(el.dataset.choiceNum) === num);
       });
-      const btn = document.getElementById('hufsSubmitBtn');
-      if (btn) {
-        const unit = quiz.units[quiz.unitIdx];
-        btn.disabled = !unit.qIds.every(id => Number.isInteger(quiz.selections[id]));
-      }
+      const notAllSelected = !quiz.units[quiz.unitIdx].qIds.every(id => Number.isInteger(quiz.selections[id]));
+      document.querySelectorAll('.js-submit-btn').forEach(b => { b.disabled = notAllSelected; });
     }
 
     function hufsSubmitCurrent() {
@@ -2630,6 +2642,25 @@
       setTopbar('한국외대 800제', `${quiz.title} · ${quiz.unitIdx + 1}/${quiz.units.length}`);
       document.getElementById('topbarRight').innerHTML = `<button class="btn small" onclick="hufsExitQuiz()">나가기</button>`;
 
+      const actionsHtml = `
+        <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="hufsMoveUnit(-1)">◀ 이전</button>
+        ${!submitted
+          ? `<button class="btn primary js-submit-btn" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="hufsSubmitCurrent()">정답 확인</button>`
+          : quiz.unitIdx < quiz.units.length - 1
+            ? `<button class="btn ok" style="flex:1;" onclick="hufsMoveUnit(1)">채점 완료 · 다음 ▶</button>`
+            : `<button class="btn ok" style="flex:1;" onclick="hufsExitQuiz()">채점 완료 🎉</button>`
+        }
+        ${quiz.unitIdx < quiz.units.length - 1
+          ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="hufsMoveUnit(1)">다음 ▶</button>`
+          : `<button class="btn ok" onclick="hufsExitQuiz()">완료 🎉</button>`
+        }
+      `;
+      // 지문(왼쪽)‧문제(오른쪽) 2단이 켜지는 문항인지 — 켜지면 액션 버튼도 오른쪽 칼럼 선택지 밑으로 들어간다
+      const unitSplitOn = unit.qIds.some(id => {
+        const q = HUFS.qmap.get(id);
+        return !!(q && hufsSplitHtml(q).on);
+      });
+
       const body = unit.qIds.map(qId => {
         const q = HUFS.qmap.get(qId);
         if (!q) return '';
@@ -2700,6 +2731,7 @@
               <div class="q-split-side">
                 ${splitHtml.side}
                 ${choiceHtml}
+                ${unit.qIds.length === 1 ? `<div class="quiz-actions qa-inline">${actionsHtml}</div>` : ''}
                 ${resultHtml}
               </div>
             </div>
@@ -2708,26 +2740,14 @@
       }).join('');
 
       const appEl = document.getElementById('app');
-      appEl.className = 'container wide-hufs';
+      appEl.className = 'container wide-hufs' + (unitSplitOn ? ' hufs-split-mode' : '');
       appEl.innerHTML = `
         <div class="quiz-progress">
           <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
           <button class="btn small" style="padding:4px 9px; font-size:12px;" onclick="hufsOpenJumpModal()">${quiz.unitIdx + 1}/${quiz.units.length} ▾</button>
         </div>
         ${body}
-        <div style="display:flex; gap:8px;">
-          <button class="btn" ${quiz.unitIdx === 0 ? 'disabled' : ''} onclick="hufsMoveUnit(-1)">◀ 이전</button>
-          ${!submitted
-            ? `<button id="hufsSubmitBtn" class="btn primary" style="flex:1;" ${!allSelected ? 'disabled' : ''} onclick="hufsSubmitCurrent()">정답 확인</button>`
-            : quiz.unitIdx < quiz.units.length - 1
-              ? `<button class="btn ok" style="flex:1;" onclick="hufsMoveUnit(1)">채점 완료 · 다음 ▶</button>`
-              : `<button class="btn ok" style="flex:1;" onclick="hufsExitQuiz()">채점 완료 🎉</button>`
-          }
-          ${quiz.unitIdx < quiz.units.length - 1
-            ? `<button class="btn ${submitted ? 'primary' : ''}" onclick="hufsMoveUnit(1)">다음 ▶</button>`
-            : `<button class="btn ok" onclick="hufsExitQuiz()">완료 🎉</button>`
-          }
-        </div>
+        <div class="quiz-actions qa-bottom">${actionsHtml}</div>
       `;
     }
 
